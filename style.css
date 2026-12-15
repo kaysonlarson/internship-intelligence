@@ -146,3 +146,47 @@ dialog input[type=file].over{outline:3px solid var(--mint)}
  #paper .marked{fill:black}
 }
 @page resumefull{size:letter;margin:0}
+
+/* Compare the requirements directly with the resume. */
+.desk .metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
+.desk .metrics strong{font-size:34px}
+.desk .skillmap{padding:clamp(16px,2vw,24px);margin:18px 0 22px}
+#workspace .skillmap>.row h2{font-size:clamp(23px,2.4vw,32px);margin:0;letter-spacing:-.05em}
+.skillmap select{width:auto;min-width:188px;margin:0;font-size:15px;cursor:pointer}
+.skillmap .network{margin:18px 0 0;padding:24px 4%;background:radial-gradient(ellipse at 12% 70%,#445ffd27,transparent 60%),radial-gradient(var(--line) 1px,transparent 1px) 0 0/17px 17px,var(--bg)}
+.skillmap .trunk{padding:25px 15px;border-color:var(--brand)}
+.skillmap .adjacent{border-top:1px solid var(--line);margin-top:17px;padding-top:14px;color:var(--muted);font-size:14px}
+.adjacent b{color:var(--mint);font-size:16px}
+.skillmap .leaf{padding:15px 19px;gap:6px}
+.skillmap .leaf b{font-size:18px;letter-spacing:-.032em;line-height:1.22}
+.branchTop{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.branchTop small{margin:0}
+.badge,.matched,.needs{border-radius:7px;padding:4px 9px;font-size:13px;font-weight:600;white-space:nowrap;letter-spacing:0}
+.badge{background:var(--soft);color:var(--muted)}
+.badge.Required,.needs{background:#efac5720;color:var(--amber)}
+.badge.Preferred{background:#738efa23;color:var(--blue)}
+.matched{background:#55d9b320;color:var(--mint)}
+.practice{display:flex;align-items:center;gap:16px;padding-top:18px}
+.practice small,.practice .link{flex-shrink:0;margin:0}
+#workspace .practice p{margin:0;flex:1;font-size:15px;color:var(--text)}
+.jobline{border-top:1px solid var(--line);padding:16px 0;line-height:1.25}
+.jobline>span:nth-child(2){flex:1;min-width:0}
+.jobline>span>span{font-size:13px;display:block;margin-top:6px;font-weight:400}
+.jobline .initial{flex-shrink:0}
+.jobline .link{font-size:21px}
+.jobline:hover{color:var(--blue)}
+.reqgroup{margin-top:20px}
+.reqgroup>small{color:var(--blue)}
+.desk .matchline{border-top:1px solid var(--line);margin:0}
+.desk .matchline summary{padding:12px 0;display:flex;gap:8px;align-items:center;font-size:15px;list-style:none;color:var(--text)}
+.matchline summary::-webkit-details-marker{display:none}
+.matchline summary b{flex:1}
+.matchline summary:after{content:'+';color:var(--muted);font-size:17px;width:13px}
+.matchline[open] summary:after{content:'−'}
+.proofline{padding:15px;background:var(--soft);border-radius:13px;margin-bottom:12px}
+#workspace .proofline p{color:var(--text)}
+#workspace .story blockquote{font-size:clamp(17px,1.5vw,22px);line-height:1.45;color:var(--text);margin:16px 0 18px;padding:0 0 0 14px;border-left:3px solid var(--blue)}
+.story .actions{margin-top:13px}
+#workspace .story .rule p{font-size:16px;margin-bottom:0}
+@media(min-width:761px){.skillmap .trunk:after{width:28.1%}.skillmap .leaf:before{width:17.5%;left:-17.3%}.skillmap .leaf:after{left:-17.3%}}
+@media(max-width:760px){.practice{display:block}.practice small{margin-bottom:8px}.practice button{margin-top:10px}.skillmap select{width:100%}.skillmap .network{display:flex;flex-direction:column;gap:18px}.skillmap .trunk{width:100%;padding:16px}.skillmap .branches{width:100%;padding:0}.skillmap .leaf:after,.skillmap .trunk:after,.skillmap .leaf:before{display:none}.skillmap .leaf{padding:14px}.desk .metrics div{padding:0;border:0}.desk .metrics .muted{font-size:12px}}
