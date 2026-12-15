@@ -40,7 +40,7 @@ function paginate(rows,layout='classic'){
  const leading=tight?12.5:13.84
  const gap=head?(prev==='contact'?25.2:25.85):prev==='section'?20.36:contact?18.8:bullet?(prev==='note'?19.5:18.86):noteLine?14.9:/involvement|activities/.test(section)?17.8:15.84
  const indent=bullet?11:0,date=match?.[2]||'',dw=textWidth(date,size,false)
- const lines=wrapText(match?match[1]:t,right-left-indent-(date?dw+10:0),size,bold)
+ const lines=contact&&textWidth(t,size,false)<=right-left?[t]:wrapText(match?match[1]:t,right-left-indent-(date?dw+10:0),size,bold)
  const height=Math.max(0,lines.length-1)*leading
  y=y?y+gap*(tight?.86:1):name?65:57
  if(y+Math.min(height,670)+(head?42:match||isTitle?18:0)>747&&pages.at(-1).length){pages.push([]);y=57}
