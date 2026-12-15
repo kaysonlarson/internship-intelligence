@@ -190,3 +190,20 @@ dialog input[type=file].over{outline:3px solid var(--mint)}
 #workspace .story .rule p{font-size:16px;margin-bottom:0}
 @media(min-width:761px){.skillmap .trunk:after{width:28.1%}.skillmap .leaf:before{width:17.5%;left:-17.3%}.skillmap .leaf:after{left:-17.3%}}
 @media(max-width:760px){.practice{display:block}.practice small{margin-bottom:8px}.practice button{margin-top:10px}.skillmap select{width:100%}.skillmap .network{display:flex;flex-direction:column;gap:18px}.skillmap .trunk{width:100%;padding:16px}.skillmap .branches{width:100%;padding:0}.skillmap .leaf:after,.skillmap .trunk:after,.skillmap .leaf:before{display:none}.skillmap .leaf{padding:14px}.desk .metrics div{padding:0;border:0}.desk .metrics .muted{font-size:12px}}
+
+dialog:has(.listingForm){width:min(680px,95vw);padding:22px 26px 0}
+.listingForm .urlbar{display:flex;align-items:center;gap:10px;margin-top:6px}
+.listingForm .urlbar input{flex:1;margin:0;min-width:0}
+.listingForm .urlbar .outline{align-self:stretch;font-size:14px}
+.listingForm .pair{gap:14px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.listingForm label{margin-top:12px}
+.listingForm :is(input,textarea,select){margin:5px 0 0;font:400 15px/1.45 system-ui,sans-serif;letter-spacing:normal;text-transform:none}
+.listingForm textarea{height:122px}
+.listingForm #jobNotes{height:85px}
+.listingForm select{display:block;width:100%}
+.listingForm #dateHint,.listingForm #importHint{margin:7px 0 0;font-size:13px}
+.listingForm details{margin:18px 0}
+.listingForm .savebar{position:sticky;bottom:0;padding:14px 0;border-top:1px solid var(--line);background:var(--panel);font-size:13px}
+.pick{flex-wrap:wrap}
+.pick select{flex:1 1 240px}
+@media(max-width:560px){dialog:has(.listingForm){padding:18px 16px 0}.listingForm .pair{grid-template-columns:1fr;gap:0}.listingForm .urlbar button{padding:10px}.listingForm :is(input,textarea,select){font-size:16px}}
