@@ -13,7 +13,7 @@ const sources=[
 'https://katchup.world/student/jobs/192689',
 'https://magnanisearch.com/jobs/6667',
 'https://directjobhub.com/job/market-intelligence-sales-associate-internship-at-s-p-global-1p8mu81bn']
-const sample=()=>({grad:'2028-05',gpa:'3.1',profile:'Alex Morgan\nSeattle, WA | alex@example.com\nEducation\nSample University | Marketing student • Expected May 2028\nProject experience\nCampus events team | Student volunteer\n• Used Excel to track 180 registrations across 4 events and shared attendance trends in Tableau.\n• Made presentations and event graphics using Canva and Photoshop for 4 campus events.\n• Logged 35 sponsor conversations in a CRM for the business development team.\n• Built communication and research skills through class projects.\n• Practiced teamwork, organization and collaboration while scheduling 12 volunteers.',demo:true,jobs:[
+const sample=()=>({grad:'2028-05',gpa:'3.1',profile:'Alex Morgan\nSeattle, WA | alex@example.com\nEducation\nSample University | Marketing student  Expected May 2028\nProject experience\nCampus events team | Student volunteer\n• Used Excel to track 180 registrations across 4 events and shared attendance trends in Tableau.\n• Made presentations and event graphics using Canva and Photoshop for 4 campus events.\n• Logged 35 sponsor conversations in a CRM for the business development team.\n• Built communication and research skills through class projects.\n• Practiced teamwork, organization and collaboration while scheduling 12 volunteers.',demo:true,jobs:[
 ['Enterprise Payments','Truist · Charlotte, NC / Atlanta, GA',`Required: Research, communication, organization and problem solving.
 Bachelor’s graduation between December 2027 and May 2028. Minimum GPA of 3.2.
 Must spend ten weeks in Charlotte or Atlanta.
@@ -90,7 +90,7 @@ function init(){
  }
  if('IntersectionObserver'in window){const observer=new IntersectionObserver(items=>items.forEach(i=>{if(i.isIntersecting){i.target.classList.add('in');observer.unobserve(i.target)}}));document.querySelectorAll('.reveal').forEach(el=>observer.observe(el))}
  const first=data.jobs.slice(0,2)
- $('#preview').innerHTML='<small>Sample profile / Skill coverage</small>'+first.map(j=>'<section><div class="row"><b>'+esc(j.company.split(' ·')[0])+'</b><strong>'+percent(stats(j).pct)+'</strong></div>'+bar(stats(j).pct)+'<p class="muted">'+esc(j.name)+' · '+stats(j).terms.PowerPoint.mode+'</p></section>').join('')+'<a href="app.html?present" class="link">Explore all four roles →</a>'
+ $('#preview').innerHTML='<small>Sample profile / Skill coverage</small>'+first.map(j=>'<section><div class="row"><b>'+esc(j.company.split(' ·')[0])+'</b><strong>'+percent(stats(j).pct)+'</strong></div>'+bar(stats(j).pct)+'<p class="muted">'+esc(j.name)+' · '+stats(j).terms.PowerPoint.mode+'</p></section>').join('')+'<a href="app.html?present" class="link">Try the two-role demo →</a>'
  $('#simulate').onclick=e=>{
  if(sim.size)sim.clear();else sim.add('PowerPoint')
  e.currentTarget.setAttribute('aria-pressed',!!sim.size)
@@ -366,7 +366,7 @@ function guide(){
  const copy=['Which skill is worth learning?','One skill helps both applications.','Put the strongest example first.']
  const note=['One sample resume. Two internships. Each score shows the share of tracked skills found in the resume.','PowerPoint is required for the design role. This simulation leaves the resume untouched.','For the S&P design internship, the builder moves the most relevant bullet up under the same employer.']
  const comparison='<div class="duo"><article class="panel"><small>Original · First bullet</small><p>'+esc(old.text)+'</p></article><article class="panel bright"><small>Tailored · First bullet</small><p>'+esc(first.text)+'</p><b>'+esc(first.keys.join(' · '))+'</b></article></div>'
- root.innerHTML='<main class="guide appear"><small>Shortlist &nbsp; / &nbsp; Sample student &nbsp; / &nbsp; 0'+(demoStep+1)+' of 03</small><h1>'+copy[demoStep]+'</h1><p>'+note[demoStep]+'</p>'+(end?comparison:'<div class="duo">'+bars+'</div>')+'<div class="row"><div class="actions">'+(demoStep?button('step:'+(demoStep-1),'← Back','link'):'')+(end?button('pdf','Download PDF ↓','outline')+'<a href="presentation.html#lessons" class="primary">Takeaways →</a>':button('step:'+(demoStep+1),demoStep?'Tailor for S&P →':'+ Simulate PowerPoint','primary'))+'</div><a class="link" href="app.html?present&full">Full workspace ↗</a></div></main>'
+ root.innerHTML='<section class="guide appear"><small>Shortlist &nbsp; / &nbsp; Sample student &nbsp; / &nbsp; 0'+(demoStep+1)+' of 03</small><h1>'+copy[demoStep]+'</h1><p>'+note[demoStep]+'</p>'+(end?comparison:'<div class="duo">'+bars+'</div>')+'<div class="row"><div class="actions">'+(demoStep?button('step:'+(demoStep-1),'← Back','link'):'')+(end?button('pdf','Download PDF ↓','outline')+'<a href="presentation.html#lessons" class="primary">Takeaways →</a>':button('step:'+(demoStep+1),demoStep?'Tailor for S&P →':'+ Simulate PowerPoint','primary'))+'</div><a class="link" href="app.html?present&full">Full workspace ↗</a></div></section>'
 }
 function editCV(j){
  const v=version(j)
