@@ -13,7 +13,7 @@ const sources=[
 'https://katchup.world/student/jobs/192689',
 'https://magnanisearch.com/jobs/6667',
 'https://directjobhub.com/job/market-intelligence-sales-associate-internship-at-s-p-global-1p8mu81bn']
-const sample=()=>({grad:'2028-05',gpa:'3.1',profile:'Alex Morgan\nSeattle, WA | alex@example.com\nEducation\nSample University | Marketing student • Expected May 2028\nProject experience\nCampus events team | Student volunteer\n• Created presentations and graphics with Canva and Photoshop.\n• Used Excel and Tableau to track outcomes.\n• Business development experience with CRM software.\n• Built communication and research skills through class projects.\n• Teamwork, organization and collaboration on student events.',demo:true,jobs:[
+const sample=()=>({grad:'2028-05',gpa:'3.1',profile:'Alex Morgan\nSeattle, WA | alex@example.com\nEducation\nSample University | Marketing student • Expected May 2028\nProject experience\nCampus events team | Student volunteer\n• Made presentations and event graphics using Canva and Photoshop for 4 campus events.\n• Used Excel to track 180 registrations across 4 events and shared attendance trends in Tableau.\n• Logged 35 sponsor conversations in a CRM for the business development team.\n• Built communication and research skills through class projects.\n• Practiced teamwork, organization and collaboration while scheduling 12 volunteers.',demo:true,jobs:[
 ['Enterprise Payments','Truist · Charlotte, NC / Atlanta, GA',`Required: Research, communication, organization and problem solving.
 Bachelor’s graduation between December 2027 and May 2028. Minimum GPA of 3.2.
 Must spend ten weeks in Charlotte or Atlanta.
@@ -98,7 +98,7 @@ function init(){
  document.querySelectorAll('#preview section').forEach((el,i)=>{const s=stats(first[i]);el.querySelector('strong').textContent=(sim.size?percent(s.base)+' → ':'')+percent(s.pct);el.querySelector('i').style.width=s.pct+'%'})
  }
 }
-const sections=['Analyzer','Skill tree','Tracker','Dashboard','Resume studio','Interview','Prep sheet','Tailor resume']
+const sections=['Analyzer','Skill tree','Tracker','Dashboard','Resume builder','Interview prep','Prep sheet','Resume builder','AI Coach']
 const symbols=[
  'M3 7V3h4m10 0h4v4m0 10v4h-4M7 21H3v-4M3 12h18',
  'M12 6v6M5 18v-6h14v6M9 2h6v4H9zM2 18h6v4H2zm14 0h6v4h-6z',
@@ -108,6 +108,7 @@ const symbols=[
  'M3 4h18v13H9l-6 4zM7 9h10m-10 4h6']
 symbols.push('M6 4h12v18H6zM9 2h6v5H9zm0 11 2 2 4-5')
 symbols.push('M4 3h12v7M4 3v18h12v-4M8 7h4M8 11h3m0 7 1-4 7-7 3 3-7 7z')
+symbols.push('M12 2l2.6 7.4L22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6z')
 const glyph=i=>'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="'+symbols[i]+'"/></svg>'
 let compact=false,focusSkill='',timer
 const notes=new WeakMap()
@@ -162,7 +163,7 @@ function dashboard(){
  }
  const metric=(n,label)=>'<div><strong>'+n+'</strong><p>'+label+'</p></div>'
  const group=(a,n)=>'<div class="row"><span>'+esc(a)+'</span><b>'+n+'</b></div>'+bar(n*100/jobs.length)
- return `<div class="metrics panel">${metric(jobs.length,'Listings')}${metric(sent.length,'Applied or later')}${metric(sent.length?percent(Math.round(response*100/sent.length)):'—','Recorded responses')}${metric(jobs.filter(j=>eligibility(j).some(r=>r.fail)).length,'Potential conflicts')}</div>
+ return `${lead()}<div class="metrics panel">${metric(jobs.length,'Listings')}${metric(sent.length,'Applied or later')}${metric(sent.length?percent(Math.round(response*100/sent.length)):'—','Recorded responses')}${metric(jobs.filter(j=>eligibility(j).some(r=>r.fail)).length,'Potential conflicts')}</div>
  <div class="tiles"><div><div class="panel"><small>${sim.size?'Simulated coverage':'Resume coverage'}</small><h2>Role comparison</h2>${rank.map(({j,s,i})=>'<div class="rank">'+button('select:'+i,initials(j)+'<span>'+esc(j.name)+'</span><b>'+percent(s.pct)+'</b>','rankbtn')+bar(s.pct)+(eligibility(j).some(r=>r.fail)?'<span class="caution">Check eligibility</span>':'')+'</div>').join('')}</div>
  <div class="panel"><h3>Locations</h3>${[...locations].map(([a,n])=>group(a,n)).join('')}<h3 class="rule">Hourly pay</h3>${pay.length?pay.sort((a,b)=>b[2]-a[2]).map(([name,value])=>'<p>'+esc(name)+' · <b>'+esc(value)+'</b></p>').join(''):'<p>No explicit hourly rates found. Include a rate like $23/hr in the description to compare pay.</p>'}</div></div>
  <div><div class="panel spotlight"><small>Skill opportunity</small><h2>${gaps[0]?.k||'Review your matches'}</h2><p>${gaps.length?gaps[0].count+' listing(s) mention this gap. Required in '+gaps[0].required+'.':'No common gaps detected.'}</p>${button('tab:1','Explore skill tree →','primary')}</div>
@@ -174,7 +175,7 @@ function tree(){
  if(!gaps.some(s=>s.k===focusSkill))focusSkill=gaps[0].k
  const k=focusSkill,selected=sim.has(k),group=data.jobs.map((j,i)=>({j,i,s:stats(j)})).filter(o=>o.s.missing.includes(k))
  const branches=group.map(({j,s,i})=>`<button class="leaf" data-act="select:${i}"><small>${esc(j.company.split(' ·')[0])} · ${s.terms[k].mode}</small><b>${esc(j.name)}</b><strong>${percent(s.base)} ${s.base!==s.pct?'→ '+percent(s.pct):''}</strong></button>`).join('')
- return `<div class="panel tree"><small>Explore missing skills</small><h2>One skill across ${group.length} ${group.length===1?'role':'roles'}</h2><p>Pick a skill, then simulate it. Open a connected role to check the evidence.</p>
+ return `<div class="actions subnav">${button("tab:0","← Analyzer","link")}${button("tab:3","See dashboard","link")}</div><div class="panel tree"><small>Explore missing skills</small><h2>One skill across ${group.length} ${group.length===1?'role':'roles'}</h2><p>Pick a skill, then simulate it. Open a connected role to check the evidence.</p>
  <div class="nodes">${gaps.map(g=>button('focus:'+g.k,(sim.has(g.k)?'✓ ':'')+g.k+' <b>'+g.count+'</b>',g.k===k?'node on':'node')).join('')}</div>
  <div class="network ${selected?'glowing':''}"><div class="trunk"><small>Selected skill</small><h2>${k}</h2>${button('toggle:'+k,selected?'✓ Remove skill':'+ Simulate skill','primary')}</div><div class="branches">${branches}</div></div>
  <p>Coverage includes all active simulations. The skill tree uses the original resume to identify gaps.</p></div>
@@ -210,7 +211,7 @@ function kit(j){
  const {examples,issues,gaps,related,s}=brief(j),n=note(j)
  const angle=related[0]
  const key=angle?.k||gaps[0]
- const lines=examples.map((c,i)=>`<article class="proof"><div class="row"><small>0${i+1} / ${c.skills.join(' · ')}</small>${button('useproof:'+i,'Edit in studio ↗','link')}</div><p>${esc(c.line)}</p><details><summary>Why this line?</summary><blockquote>${esc(c.posting)}</blockquote></details></article>`).join('')
+ const lines=examples.map((c,i)=>`<article class="proof"><div class="row"><small>0${i+1} / ${c.skills.join(' · ')}</small>${button('tab:7','Resume builder ↗','link')}</div><p>${esc(c.line)}</p><details><summary>Why this line?</summary><blockquote>${esc(c.posting)}</blockquote></details></article>`).join('')
  const prompt=angle?'How did you use '+angle.adj+', and what would you need to learn to do the same work with '+key+'?':questions(j)[0]
  return `<div class="pack"><div class="packetHead"><small>${data.demo?'Sample student':'Your resume'} / ${percent(s.base)} keyword coverage</small><h2>${esc(j.name)}</h2><p>${esc(j.company)}</p><div class="actions">${button('print','Print / Save PDF','primary')}${button('download','Download notes','outline')}</div></div>
  <div class="verify ${issues.length?'warning':''}"><div class="row"><b>${issues.length?'Check before applying':'Review the original requirements'}</b>${button('tab:0','Open analyzer →','link')}</div><p>${issues.length?issues.map(x=>esc(x.msg+' · '+x.line)).join('<br>'):'Confirm dates, location and work authorization. A term match cannot verify eligibility.'}</p></div>
@@ -230,40 +231,46 @@ function exportNotes(j){
  a.href=URL.createObjectURL(new Blob([content],{type:'text/plain'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)
 }
 let active=null
-const modes={0:'analysis',4:'studio',5:'interview'}
+const modes={0:'analysis',5:'interview'}
 function coach(mode,j){
  const text=note(j).suggestions[mode]
- return `<div class="panel coach"><small>✦ Cloudflare AI</small><h3>${{analysis:'Role briefing',studio:'Tailor this bullet',interview:'Interview coach'}[mode]}</h3>
+ return `<div class="panel coach"><small>✦ Cloudflare AI</small><h3>${{analysis:'Role briefing',interview:'Interview coach'}[mode]}</h3>
  <p>Review the excerpts first. Only the text you approve goes to Cloudflare for feedback.</p>
  <div class="actions">${active?button('stop','Cancel request','outline'):button('ai:'+mode,'Review & generate →','primary')}</div>
  <p role="status" class="result">${esc(active?.status||text||'')}</p>
- ${mode==='studio'&&text&&note(j).generated?button('accept','Use as draft','outline'):''}</div>`
+ </div>`
 }
 function refreshCoach(){
+ if(tab===7||tab===8){
+ const j=data.jobs[idx]
+ if(tab===7){$('#revisions').outerHTML=changesPanel(j);$('#revisions').scrollIntoView({block:'nearest'})}
+ else{$('#view').innerHTML=chat(j);focusThread()}
+ return
+ }
  const pane=$('.coach')
  if(pane&&modes[tab]&&data.jobs[idx])pane.outerHTML=coach(modes[tab],data.jobs[idx])
 }
 function promptDialog(mode,j){
  const n=note(j)
  if(mode==='interview'&&!n.answers[n.n]?.trim())return toast('Type a practice answer first.')
- if(mode==='studio'&&!n.bullet.trim())return toast('Select or enter a bullet first.')
- const extra=mode==='studio'?'Selected bullet: '+n.bullet:mode==='interview'?'Question: '+questions(j)[n.n]+'\nAnswer: '+n.answers[n.n]:'Evidence from resume:\n'+brief(j).examples.map(c=>c.line.slice(0,420)).join('\n')
- const t=('Role: '+j.name+'\n'+extra+'\n\nJob description:\n'+j.text.slice(0,3800)).replace(/[\w.+-]+@[\w.-]+\.[a-z]+/gi,'[email removed]').replace(/(?:\+?1[ .-]?)?\(?\d{3}\)?[ .-]?\d{3}[ .-]?\d{4}/g,'[phone removed]').slice(0,7900)
+ const extra=['batch','chat'].includes(mode)?'':mode==='interview'?'Question: '+questions(j)[n.n]+'\nAnswer: '+n.answers[n.n]:'Evidence from resume:\n'+brief(j).examples.map(c=>c.line.slice(0,420)).join('\n')
+ const t=(mode==='chat'?chatContext(j):mode==='batch'?batchContext(j,version(j).single):'Role: '+j.name+'\n'+extra+'\n\nJob description:\n'+j.text.slice(0,3800)).replace(/[\w.+-]+@[\w.-]+\.[a-z]+/gi,'[email removed]').replace(/(?:\+?1[ .-]?)?\(?\d{3}\)?[ .-]?\d{3}[ .-]?\d{4}/g,'[phone removed]').slice(0,7900)
+ if(mode==='batch'&&!version(j).inputs.length)return toast('This bullet is too long. Shorten it in Edit version.')
  modal.innerHTML='<div class="row"><h2>Review excerpts</h2>'+button('close','Close','link')+'</div><p>Remove private details. Clicking Send sends only this text and the task type to Cloudflare Workers AI. Check suggestions before use.</p><textarea id="external" aria-label="Text for Cloudflare" maxlength="8000">'+esc(t)+'</textarea><div class="actions">'+button('send:'+mode,'Send to Cloudflare AI','primary')+'</div>'
  modal.showModal()
 }
-function cancelAI(message){
+function cancelAI(message,redraw=true){
  const run=active;if(!run)return
  active=null;clearTimeout(run.timer);run.controller.abort()
- run.owner.suggestions[run.mode]=message;refreshCoach()
+ run.owner.suggestions[run.mode]=message;if(redraw)refreshCoach()
 }
 async function runAI(mode,j){
  if(active)return
  const text=$('#external').value.trim()
  if(!text)return $('#external').focus()
  modal.close()
- const run=active={owner:note(j),mode,controller:new AbortController(),status:'Generating feedback…'}
- if(mode==='studio')run.owner.generated=false
+ const run=active={owner:note(j),question:note(j).question,mode,controller:new AbortController(),status:'Generating feedback…'}
+ if(mode==='batch')version(j).pending=[]
  run.timer=setTimeout(()=>cancelAI('Request timed out. Retry when ready.'),35000)
  refreshCoach()
  try{
@@ -271,7 +278,10 @@ async function runAI(mode,j){
  const body=await res.json()
  if(active===run){
  run.owner.suggestions[mode]=body.text||body.error||'No result. Try again.'
- if(mode==='studio')run.owner.generated=!!body.text
+ if(body.text&&mode==='batch')run.owner.suggestions.batch=parseChanges(j,body.text)
+ if(body.text&&mode==='chat'){
+ const n=run.owner;n.log??=[];n.log.push({q:run.question,a:body.text});if(n.question===run.question)n.question='';n.suggestions.chat=''
+ }
  }
  }catch{if(active===run)run.owner.suggestions[mode]='Connection unavailable. Try again in a moment.'}
  finally{clearTimeout(run.timer);if(active===run){active=null;refreshCoach()}}
@@ -346,16 +356,18 @@ function tailorPanel(j){
  const changes=v.edited?[]:v.ordered.filter((r,i)=>r.id>i&&r.type==='bullet')
  return `<div class="cvtools"><div><small>Tailored for ${esc(j.company)}</small><h2>${esc(j.name)}</h2><p>${esc(why)} Simulated skills stay out of the document.</p></div>
  <div class="actions">${button('docx','Download Word ↓','primary')}${button('pdf','Print / Save PDF','outline')}</div></div>
+ ${changesPanel(j)}
+ <div class="actions layouts"><small>Layout</small>${['classic','modern','compact'].map(k=>button('layout:'+k,k[0].toUpperCase()+k.slice(1),(v.layout||'classic')===k?'primary':'outline')).join('')}</div>
  <div class="cvgrid"><section class="previewbox"><div class="row"><div class="actions">${button('before','Original',v.before?'primary':'outline')}${button('after','Tailored',!v.before?'primary':'outline')}</div>${button('editcv','Edit version','link')}</div>
- <div class="paper" id="paper">${resumePreview(j)}</div></section>
+ <div class="paper ${v.layout||'classic'}" id="paper">${resumePreview(j)}</div></section>
  <div><div class="panel"><small>Review before sending</small><h3>${v.edited?'Custom edits':v.changed+' lines repositioned'}</h3>
  <p>Click any bullet in Tailored to polish it. Blue marks show changed lines and disappear from exports. Word and PDF always use the tailored version.</p>
  ${v.ordered.some(r=>r.type==='name')?'':'<p class="caution">Add your name before applying.</p>'}
  ${v.ordered.some(r=>r.type==='contact')?'':'<p class="caution">Check your contact information.</p>'}
  ${changes.slice(0,3).map(r=>'<div class="rule"><b>'+esc(r.keys.join(' · '))+'</b><p>'+esc(r.text)+'</p></div>').join('')}
- <p>Check the preview for line breaks, employers and dates. Your edits last until you reload this page.</p>
+ <p>Check the preview for line breaks, employers and dates. Download before reloading or editing the source resume or listing.</p>
  ${button('resetcv','Reset version','link')}</div>
- <div class="panel"><small>Still missing in the source</small><p>${s.missing.join(', ')||'No tracked gaps found.'}</p><p>Add these only if you have used them.</p>${button('tab:4','Polish a bullet with AI →','link')}</div></div></div>`
+ <div class="panel"><small>Still missing in the source</small><p>${s.missing.join(', ')||'No tracked gaps found.'}</p><p>Add these only if you have used them.</p>${button('tab:8','Ask about gaps →','link')}</div></div></div>`
 }
 function editCV(j){
  const v=version(j)
@@ -379,13 +391,14 @@ function wordZip(entries){
  const count=Object.keys(entries).length
  return new Blob([...parts,new Uint8Array(directory),new Uint8Array([80,75,5,6,0,0,0,0,...le(count,2),...le(count,2),...le(directory.length,4),...le(offset,4),0,0])],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'})
 }
-function resumeDoc(rows){
+function resumeDoc(rows,layout){
+ const modern=layout==="modern",tight=layout==="compact"
  const body=rows.map(r=>{
  const {type,text}=r,section=type==='section',name=type==='name',contact=type==='contact',bullet=type==='bullet',entry=type==='entry'
- const size=name?37:contact?18:section?21:21
+ const size=name?(modern?42:37):contact?18:tight?19:21
  const props=(name||section||entry?'<w:keepNext/>':'')+'<w:keepLines/>'+(section?'<w:pBdr><w:bottom w:val="single" w:sz="6" w:space="2" w:color="385272"/></w:pBdr>':'')+
- '<w:spacing w:before="'+(section?135:entry?55:0)+'" w:after="'+(section?76:40)+'" w:line="240" w:lineRule="auto"/>'+(bullet?'<w:ind w:left="245" w:hanging="245"/>':'')+(name||contact?'<w:jc w:val="center"/>':'')
- const style='<w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="Calibri" w:cs="Calibri"/>'+(section||name||entry?'<w:b/>':'')+'<w:color w:val="'+(section||name?'1A385B':'202938')+'"/><w:sz w:val="'+size+'"/>'
+ '<w:spacing w:before="'+(section?tight?80:135:entry?55:0)+'" w:after="'+(tight?18:section?76:40)+'" w:line="240" w:lineRule="auto"/>'+(bullet?'<w:ind w:left="245" w:hanging="245"/>':'')+(!modern&&(name||contact)?'<w:jc w:val="center"/>':'')
+ const style='<w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="Calibri" w:cs="Calibri"/>'+(section||name||entry?'<w:b/>':'')+'<w:color w:val="'+(section||name?modern?'006C65':'1A385B':'202938')+'"/><w:sz w:val="'+size+'"/>'
  return '<w:p><w:pPr>'+props+'</w:pPr><w:r><w:rPr>'+style+'</w:rPr><w:t xml:space="preserve">'+(bullet?'•   ':'')+esc((section?text.toUpperCase():text).replace(/[\x00-\x08\x0b-\x1f]/g,''))+'</w:t></w:r></w:p>'
  }).join('')
  const start='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
@@ -397,22 +410,80 @@ function resumeDoc(rows){
 }
 function exportResume(j){
  const a=document.createElement('a')
- a.href=URL.createObjectURL(resumeDoc(version(j).ordered))
+ a.href=URL.createObjectURL(resumeDoc(version(j).ordered,version(j).layout))
  a.download='Resume-'+(j.company.split(' ·')[0]+'-'+j.name).replace(/[^a-zA-Z0-9]+/g,'-').slice(0,100)+'.docx'
  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)
 }
-function studio(j){
- const n=note(j),s=stats(j)
- const lines=pieces(data.profile).filter(l=>l.length>12&&!/@|https?:|\d{3}[-. ]\d{3}/.test(l)).sort((a,b)=>s.hit.filter(k=>patterns.get(k).test(b)).length-s.hit.filter(k=>patterns.get(k).test(a)).length)
- if(!n.initialized){n.bullet=lines[0]||'';n.initialized=true}
- return `<div class="tiles"><div class="panel"><small>Resume studio</small><h2>Find your evidence</h2><p>Start with a line from your resume. The most relevant lines appear first.</p><div class="examples">${lines.map((l,i)=>button('line:'+i,esc(l),'example')).join('')}</div>
- <label for="bullet">Draft bullet</label><textarea id="bullet" maxlength="1400" placeholder="What did you do, how and with what result?">${esc(n.bullet)}</textarea><div id="review">${review(n.bullet,j)}</div>
- ${n.cvTarget?'<div class="rule"><small>Original bullet</small><p>'+esc(n.cvTarget.text)+'</p><p>Verify every claim before saving.</p>'+button('savebullet','Save to tailored resume','primary')+'</div>':''}<div class="actions">${button('copy','Copy draft','outline')}${button('profile','Edit resume')}</div><p>Your source resume stays unchanged.</p></div>
- <div>${coach('studio',j)}<div class="panel"><small>From this listing</small><h3>Evidence to consider</h3>${s.hit.map(k=>'<details><summary>'+k+' · '+s.terms[k].mode+'</summary><p>'+esc(s.terms[k].line)+'</p></details>').join('')||'<p>No tracked overlap yet.</p>'}<p>Only include skills you have actually used.</p></div></div></div>`
+const prompts=[
+ ['Compare roles','Which role should I prioritize? Compare the requirements and evidence, including any eligibility flags. Give me a concrete next step.'],
+ ['Find weak spots','What would a recruiter question in my resume for this role? Show the exact evidence and two ways to improve it without adding claims.'],
+ ['Plan a project','Suggest one small portfolio project that addresses a shared skill gap. Give me a one-week plan and a concrete deliverable.'],
+ ['Draft cover letter','Draft a brief, specific cover letter for the selected role based only on my evidence. Use [Name] for the signature.'],
+ ['Practice interview','Ask me one realistic interview question about this job. After each answer, critique my evidence and ask one follow-up.']
+]
+function priority(){
+ const rows=data.jobs.map((j,i)=>{
+ const s=stats(j),required=s.all.filter(k=>s.terms[k].mode==='Required'),known=required.filter(k=>s.hit.includes(k))
+ return {j,i,s,required,known,flag:eligibility(j).some(x=>x.fail)}
+ })
+ return rows.filter(r=>r.j.status==='Saved'&&r.s.all.length).sort((a,b)=>Number(a.flag)-Number(b.flag)||b.s.base-a.s.base||b.known.length-a.known.length)[0]
 }
-function review(t,j){
- const found=stats(j).all.filter(k=>patterns.get(k).test(t))
- return pills(found)+'<p>'+(!/^[\s•*-]*(led|built|designed|developed?|managed?|created?|improved?|coordinated?|analyzed?|taught|organized?|increased?|reduced?|conducted?|presented?|delivered?|supported?|assisted?|tracked?|wrote|planned?|implemented?|generated?)\b/i.test(t)?'Try opening with a specific action verb. ':'')+(!/\d/.test(t)?'Add a real number if you have one. ':'')+(found.length?'Check that the outcome is clear.':'Describe how your work connects to this role.')+'</p>'
+function lead(){
+ const p=priority()
+ if(!p)return '<div class="panel"><h2>Keep track of your next step</h2>'+button('tab:2','Review applications →','primary')+'</div>'
+ const {s,j,i,flag,known,required}=p
+ const gap=required.find(k=>!known.includes(k))
+ return '<section class="launch"><div><small>'+(flag?'Check eligibility first':'Suggested starting point')+'</small><h2>'+esc(j.name)+'</h2><b>'+esc(j.company)+'</b><p>'+s.hit.length+' of '+s.all.length+' tracked skills match. '+(required.length?known.length+' of '+required.length+' required skills appear on your resume. ':'')+(flag?'Check the flagged requirement.':gap?'Review '+gap+' before applying.':'Check the posting for other requirements.')+'</p><div class="actions">'+button('select:'+i,'Analyze role →','primary')+button('compare:'+i,'✦ Compare with AI','outline')+'</div><details><summary>Why this role?</summary><p>Saved listings with tracked skills are sorted by original coverage, with known GPA or date conflicts last. Required matches break ties. Check other eligibility rules yourself.</p></details></div><div class="orbit" style="--turn:'+s.base+'%"><div><strong>'+percent(s.base)+'</strong><span>Skill coverage</span></div></div></section>'
+}
+function chat(j){
+ const n=note(j),s=stats(j),log=n.log||[]
+ return '<div class="mentor"><section class="panel conversation"><small>✦ Cloudflare AI · '+esc(j.name)+'</small><h2>'+(log.length?'Keep exploring':'What would you like to figure out?')+'</h2><div class="thread" aria-live="polite">'+log.map((m,i)=>'<div class="ask">'+esc(m.q)+'</div><article><small>Shortlist</small><p>'+esc(m.a)+'</p>'+button('copyreply:'+i,'Copy answer','link')+'</article>').join('')+'</div><div class="actions suggestions">'+prompts.map(([t],i)=>button('idea:'+i,t,'outline')).join('')+'</div><label for="question">Ask about your applications</label><textarea id="question" maxlength="850" placeholder="I want a creative role on the East Coast. Which one should I focus on?">'+esc(n.question||'')+'</textarea><div class="row">'+(active?button('stop','Stop','outline'):button('ask','Review & send →','primary'))+(log.length?button('erasechat','Clear chat','link'):'')+'</div><p role="status">'+esc(active?.status||n.suggestions.chat||'Review the exact text before sharing. Chat lasts until reload.')+'</p></section><aside><div class="panel"><small>What the coach sees</small><h3>'+esc(j.name)+'</h3><p>Selected posting, original resume excerpts, summaries of up to eight roles and recent messages in this chat.</p><b>Matched skills</b><p>'+esc(s.hit.join(', ')||'None detected')+'</p><b>Check for evidence</b><p>'+esc(s.missing.join(', ')||'No tracked gaps')+'</p>'+button('tab:7','Open resume builder →','link')+'</div><div class="panel"><small>Before you apply</small><p>Check every suggestion against the posting and your experience. Simulated skills stay out of the coach.</p>'+button('tab:1','Explore shared gaps →','link')+'</div></aside></div>'
+}
+function chatContext(j){
+ const n=note(j),history=(n.log||[]).slice(-2).map(m=>'Student: '+m.q.slice(0,260)+'\nCoach: '+m.a.slice(0,450)).join('\n')
+ const summary=[j,...data.jobs.filter(x=>x!==j)].slice(0,8).map(x=>{
+ const s=stats(x)
+ return [x.name,x.company,x.status,'Matched '+s.hit.join(', '),'Missing required evidence '+s.missing.filter(k=>s.terms[k].mode==='Required').join(', '),'Other gaps '+s.missing.filter(k=>s.terms[k].mode!=='Required').join(', '),...eligibility(x).map(e=>e.msg)].join(' | ').slice(0,330)
+ }).join('\n')
+ const evidence=parseResume(data.profile).filter(r=>!['contact','name'].includes(r.type)).map(r=>r.text).join('\n')
+ return ['Student question: '+n.question,'Selected role: '+j.name+' at '+j.company,'Recent conversation\n'+history,'Original evidence\n'+evidence.slice(0,1850),'Posting excerpt\n'+j.text.slice(0,1200),'Role summaries\n'+summary].join('\n\n')
+}
+function batchContext(j,only){
+ const v=version(j)
+ v.inputs=[]
+ let t='Target job: '+j.name+'\nListing excerpt: '+j.text.slice(0,1600)+'\nResume bullets:\n'
+ for(const [i,r] of v.ordered.entries()){
+ if(r.type!=='bullet'||only!=null&&only!==i)continue
+ const line=i+' | '+r.text.replaceAll('|',' ')+'\n'
+ if(t.length+line.length>7750||v.inputs.length>=16)break
+ v.inputs.push(i);t+=line
+ }
+ return t
+}
+function parseChanges(j,raw){
+ const v=version(j),seen=new Set(),list=[]
+ for(let line of raw.split('\n')){
+ const m=line.trim().match(/^#?(\d+)\s*\|\s*([^|]+)\|\s*(.+)$/)
+ if(!m||!v.inputs.includes(+m[1])||seen.has(+m[1]))continue
+ const i=+m[1],r=v.ordered[i],t=m[2].trim().replace(listMarker,'')
+ if(!t||t===r.text||t.endsWith('?')||t.length>1200)continue
+ seen.add(i);list.push({i,source:r.text,t,why:m[3].trim()})
+ }
+ v.pending=list
+ return list.length?'Review each change. Only approved bullets go into the document.':'No new edits could be read. Try a single bullet or edit the text directly.'
+}
+function risk(source,t){
+ const numbers=x=>JSON.stringify(x.match(/\d+(?:[.,]\d+)*%?/g)||[])
+ const added=scan(t).filter(k=>!scan(source).includes(k))
+ return [numbers(source)!==numbers(t)?'Numbers changed.':'',added.length?'New terms include '+added.join(', ')+'.':''].filter(Boolean).join(' ')
+}
+function changesPanel(j){
+ const v=version(j),rows=v.pending||[],count=v.ordered.filter(r=>r.type==='bullet').length
+ return '<section class="panel revisions" id="revisions"><div class="row"><div><small>✦ AI editor</small><h3>'+(rows.length?rows.length+' suggested edits':'Tailor your experience')+'</h3></div>'+(active?button('stop','Cancel'):count?button('rewrite',rows.length?'Regenerate':'Rewrite bullets →','primary'):'')+'</div><p role="status">'+esc(active?.status||note(j).suggestions.batch||(count?'Review up to 16 bullets at once, or select a single bullet below. Check the excerpts before sending.':'Edit this version and start each experience bullet with • or a dash.'))+'</p>'+rows.map((r,i)=>'<div class="revision"><div><small>Current bullet</small><p>'+esc(r.source)+'</p><b>'+esc(r.why)+'</b></div><div><label for="suggest'+i+'">Suggested wording</label><textarea id="suggest'+i+'" maxlength="1200">'+esc(r.t)+'</textarea><p class="caution" id="risk'+i+'">'+esc(risk(r.source,r.t))+'</p><div class="actions">'+button('approve:'+i,'Use edit','primary')+button('skip:'+i,'Keep original','outline')+'</div></div></div>').join('')+'</section>'
+}
+function focusThread(){
+ const t=$('.thread')
+ if(t)t.scrollTop=t.scrollHeight
 }
 function questions(j){
  const {hit,missing,terms}=stats(j),skill=hit[0],gap=missing.find(k=>terms[k].mode==='Required')||missing[0]
@@ -438,19 +509,19 @@ function feedback(j){
  return '<div class="rule"><small>Checklist · '+words+' words · ~'+Math.ceil(words/2.2)+' sec</small><p>'+(tips.join(' ')||'Try saying this aloud, then ask a friend what stood out.')+'</p></div>'
 }
 function render(){
- if(active)cancelAI('Request stopped when the view changed.')
+ if(active)cancelAI('Request stopped when the view changed.',false)
  const jobs=data.jobs,j=jobs[idx],prof=Object.keys(analyze(data.profile))
- const content=!j?'<div class="panel"><h2>Compare your first role</h2><p>Paste a posting or try the four examples with your resume.</p><div class="actions">'+button('job','Add listing','btn')+button('samples','Load examples')+'</div></div>':[overview,tree,tracker,dashboard,studio,interview,kit,tailorPanel][tab](j)
+ const content=!j?'<div class="panel"><h2>Compare your first role</h2><p>Paste a posting or try the four examples with your resume.</p><div class="actions">'+button('job','Add listing','btn')+button('samples','Load examples')+'</div></div>':[overview,tree,tracker,dashboard,tailorPanel,interview,kit,tailorPanel,chat][tab](j)
  root.innerHTML=`<div class="shell ${compact?'compact':''}"><aside class="side"><div class="row"><small>Workspace</small><button class="collapse" data-act="collapse" aria-label="Toggle sidebar">${compact?'»':'«'}</button></div>
- <div class="sideitems">${[3,0,7,6,1,4,5,2].map(i=>'<button type="button" title="'+sections[i]+'" aria-label="'+sections[i]+'" class="sidebtn '+(tab===i?'chosen':'')+'" data-act="tab:'+i+'">'+glyph(i)+'<span>'+sections[i]+'</span></button>').join('')}</div>
+ <div class="sideitems">${[3,0,7,8,5,2].map(i=>'<button type="button" title="'+sections[i]+'" aria-label="'+sections[i]+'" class="sidebtn '+((i===tab||i===0&&[1,6].includes(tab))?'chosen':'')+'" data-act="tab:'+i+'">'+glyph(i)+'<span>'+sections[i]+'</span></button>').join('')}</div>
  <div class="profilebox"><small>${data.demo?'Sample student':'My profile'}</small><p>${prof.length} skills detected</p>${button('profile','Edit profile','link')}
  ${!data.demo&&!present?'<div class="rule">'+(sample().jobs.every(x=>jobs.some(y=>y.source===x.source))?'':button('samples','Load examples','link'))+button('clear','Clear local data','red')+'</div>':''}</div></aside>
  <section class="desk"><div class="row"><div><small>${present?'Presenting / ':''}${data.demo?'Sample profile · 2027 summaries':'Personal workspace'}</small><h1>${sections[tab]}</h1></div><div class="actions">${data.demo?button('start','Use my resume','primary'):button('profile','Edit resume')}${button('job','+ Add listing',data.demo?'outline':'primary')}</div></div>
- <p>${present?'Presentation changes reset on reload.':data.demo?'Sample changes reset on reload. Use your resume to save a workspace.':'Saved in this browser. Clear your data on shared devices.'} ${notice}</p>
- ${j&&[0,4,5,6,7].includes(tab)?'<div class="pick"><select id="rolepick" aria-label="Choose a listing">'+jobs.map((r,i)=>'<option value="'+i+'" '+(i===idx?'selected':'')+'>'+esc(r.name)+' · '+esc(r.company)+'</option>').join('')+'</select>'+button('edit','Edit listing','link')+'</div>':''}
+ <p>${present?'Presentation changes reset on reload.':data.demo?'Try the sample, or choose Use my resume to start. Sample edits reset on reload.':'Saved in this browser. Clear your data on shared devices.'} ${notice}</p>
+ ${j&&[0,5,6,7,8].includes(tab)?'<div class="pick"><select id="rolepick" aria-label="Choose a listing">'+jobs.map((r,i)=>'<option value="'+i+'" '+(i===idx?'selected':'')+'>'+esc(r.name)+' · '+esc(r.company)+'</option>').join('')+'</select>'+button('edit','Edit listing','link')+'</div>':''}
  ${sim.size?'<div class="row simulation"><b>Simulating · '+[...sim].join(', ')+'</b>'+button('reset','Reset simulation','link')+'</div>':''}
  ${!data.demo&&!present?'<div class="mobiletools">'+(jobs.length&&!sample().jobs.every(x=>jobs.some(y=>y.source===x.source))?button('samples','Load examples','link'):'')+button('clear','Clear local data','red')+'</div>':''}<div id="view">${content}</div>
- <details><summary>How skill coverage works</summary><p>Coverage counts distinct tracked terms shared by the resume and posting. Every term counts once, including preferences. A dash means no recognized terms. Simulations never change your resume. Resume studio and practice use your actual skills.</p><p>Keywords can miss context and alternatives. Verify requirements against the original source. This is not a hiring probability or an eligibility decision.</p><p>${skills.length} tracked terms · ${skills.join(', ')}</p></details></section></div>`
+ <details><summary>How skill coverage works</summary><p>Coverage counts distinct tracked terms shared by the resume and posting. Every term counts once, including preferences. A dash means no recognized terms. Simulations never change your resume. Resume edits and practice use your actual skills.</p><p>Keywords can miss context and alternatives. Verify requirements against the original source. This is not a hiring probability or an eligibility decision.</p><p>${skills.length} tracked terms · ${skills.join(', ')}</p></details></section></div>`
 }
 function overview(j){
  const {terms,all,hit,missing,left,pct,base}=stats(j)
@@ -458,7 +529,7 @@ function overview(j){
  const top=left.find(k=>terms[k].mode==='Required')||left[0]
  const proof=analyze(data.profile)
  return `<div class="score"><div class="ring"><svg viewBox="0 0 100 100" fill="none" stroke-width="7" aria-hidden="true"><defs><linearGradient id="arc"><stop stop-color="#70d7ff"/><stop offset="1" stop-color="#ae92ff"/></linearGradient></defs><circle cx="50" cy="50" r="44" stroke="#ffffff20"/><circle cx="50" cy="50" r="44" pathLength="100" stroke="url(#arc)" stroke-linecap="round" stroke-dasharray="100" stroke-dashoffset="${100-(pct||0)}"/></svg><strong>${percent(pct)}</strong></div><div><small>${sim.size?'Simulated · '+percent(base)+' original':'Skill coverage'}</small><h2>${esc(j.name)}</h2><p>${esc(j.company)} · ${all.length?(all.length-left.length)+' of '+all.length+' skills covered':'No tracked skills detected'}</p></div></div>
- <div class="packcta"><div><b>Make this application yours</b><p>Reorder your strongest evidence for this role.</p></div>${button('tab:7','Tailor my resume →','primary')+button('tab:6','Prep sheet','outline')}</div>${checkPanel(j)}<div class="tiles"><div><section class="panel"><div class="row"><h3>Resume matches</h3>${button('tab:4','Resume studio →','link')}</div>${pills(hit)||'No matching terms yet.'}
+ <div class="packcta"><div><b>Next steps</b><p>See what matters across roles or tailor this application.</p></div>${button("tab:1","Skill tree","outline")}${button('tab:7','Tailor my resume →','primary')+button('tab:6','Prep sheet','outline')}</div>${checkPanel(j)}<div class="tiles"><div><section class="panel"><div class="row"><h3>Resume matches</h3>${button('tab:8','Ask AI Coach →','link')}</div>${pills(hit)||'No matching terms yet.'}
  ${missing.length?'<div class="rule"><h3>What if you learned…</h3><p>Select a skill to simulate it across all listings.</p>'+['Required','Preferred','Mentioned'].map(mode=>{let a=missing.filter(k=>terms[k].mode===mode);return a.length?'<div class="stack"><p>'+mode+'</p><div>'+a.map(toggle).join('')+'</div></div>':''}).join('')+'</div>':''}
  <details><summary>See the evidence</summary>${all.map(k=>'<div class="rule"><b>'+k+' · '+terms[k].mode+'</b><p>Listing · '+esc(terms[k].line)+'</p><p>Resume · '+esc(proof[k]?.line||'No mention found')+'</p></div>').join('')||'Review the listing.'}</details></section></div>
  <div><section class="panel"><small>Check before applying</small><h3>Requirements & logistics</h3>${flags.map(t=>'<blockquote>'+esc(t)+'</blockquote>').join('')||'Review the full posting manually.'}${demoSource(j)}<details><summary>${demoSource(j)?'Posting summary':'Full listing'}</summary><pre>${esc(j.text)}</pre></details></section>
@@ -471,13 +542,20 @@ function tracker(){
 function form(a){
  const profile=['profile','start'].includes(a), j=a==='edit'?data.jobs[idx]:null
  modal.innerHTML=`<form><div class="row"><h2>${profile?'Resume':j?'Edit listing':'New listing'}</h2>${button('close','Close','link')}</div>
- ${profile?'<p>Paste your resume or import a text-based PDF. Contact details are optional. Personal workspaces are saved in this browser. Starting a workspace removes sample listings. Presentation changes reset when reloaded.</p><input type="file" accept=".txt,.pdf" aria-label="Import text or PDF"><small id="msg">For PDF import only, the browser loads PDF.js from jsDelivr. Parsing happens locally. You can also copy and paste.</small>':'<label>Role<input required name="role" maxlength="95" value="'+esc(j?.name||'')+'"></label><label>Company · Location<input placeholder="Acme · Seattle, WA" required name="org" maxlength="100" value="'+esc(j?.company||'')+'"></label>'}
+ ${profile?'<p>Paste your resume or import a text-based PDF. Contact details are optional. Personal workspaces are saved in this browser. Next, paste a job description or load example roles. Saving resets tailored drafts and chat. Starting a workspace removes sample listings. Presentation changes reset when reloaded.</p><label>Drop a PDF or TXT here, or browse</label><input type="file" accept=".txt,.pdf" aria-label="Import text or PDF"><small id="msg">For PDF import only, the browser loads PDF.js from jsDelivr. Parsing happens locally. You can also copy and paste.</small>':'<label>Role<input required name="role" maxlength="95" value="'+esc(j?.name||'')+'"></label><label>Company · Location<input placeholder="Acme · Seattle, WA" required name="org" maxlength="100" value="'+esc(j?.company||'')+'"></label>'}
  ${profile?`<div class="pair"><label>Graduation <input type="month" name="grad" min="2020-01" max="2049-12" value="${a==='start'?'':esc(data.grad||'')}"></label><label>GPA (4.0 scale)<input type="number" name="gpa" min="0" max="4" step="0.01" value="${a==='start'?'':esc(data.gpa||'')}"></label></div><p>Both fields are optional. They help check common eligibility rules.</p>`:''}
  <label for="bodyText">${profile?'Resume text':'Job description'}</label><textarea id="bodyText" required name="body">${esc(profile?(a==='start'?'':data.profile):j?.text||'')}</textarea><div class="row"><button class="btn">Save ${profile?'resume':'listing'}</button>${j?button('delete','Delete listing','red'):''}</div></form>`
  modal.showModal()
  modal.scrollTop=0
- if(profile)modal.querySelector('input').onchange=async e=>{
- let f=e.target.files[0],out=$('#bodyText'),msg=$('#msg')
+ if(profile){
+ const picker=modal.querySelector('input')
+ picker.onchange=e=>importFile(e.target.files[0])
+ picker.ondragover=e=>{e.preventDefault();picker.classList.add('over')}
+ picker.ondragleave=()=>picker.classList.remove('over')
+ picker.ondrop=e=>{e.preventDefault();picker.classList.remove('over');importFile(e.dataTransfer.files[0])}
+ }
+ async function importFile(f){
+ let out=$('#bodyText'),msg=$('#msg')
  if(!f)return
  try{
  msg.textContent='Reading file…'
@@ -518,22 +596,40 @@ function form(a){
  sim.clear();tab=0;modal.close();save();render()
  }
 }
-document.addEventListener('click',e=>{
+document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-act]');if(!b)return
  e.preventDefault();const [a,k]=b.dataset.act.split(':')
  const current=data.jobs[idx]
- if(a==='polish'){
- const n=note(current),row=version(current).ordered[+k]
- n.cvTarget=row;n.bullet=row.text;n.initialized=true;delete n.suggestions.studio
- tab=4;render();window.scrollTo(0,0);promptDialog('studio',current);return
+ if(a==='compare'){idx=+k;tab=8;note(data.jobs[idx]).question=prompts[0][1];render();focusThread();window.scrollTo(0,0);return}
+ if(a==='idea'){const n=note(current);n.question=prompts[+k][1];$('#question').value=n.question;$('#question').focus();return}
+ if(a==='ask'){
+ const n=note(current);n.question=$('#question').value.trim()
+ if(!n.question)return $('#question').focus()
+ return promptDialog('chat',current)
  }
- if(a==='savebullet'){
- const n=note(current),t=n.bullet.trim().replace(listMarker,'')
- if(!t||t.includes('\n')||t.endsWith('?'))return toast('Use one complete bullet, on a single line.')
- if(!n.cv?.ordered.includes(n.cvTarget))return toast('Select the bullet again in Tailor resume.')
- const numbers=t=>JSON.stringify(t.match(/\d+(?:[.,]\d+)*%?/g)||[])
- if(numbers(n.cvTarget.text)!==numbers(t)&&!confirm('Numbers changed. Have you verified them against your experience?'))return
- n.cvTarget.text=t;n.cv.edited=true;n.cv.before=false;delete n.cvTarget;tab=7;render();window.scrollTo(0,0);return
+ if(a==='copyreply'){
+ try{await navigator.clipboard.writeText(note(current).log[+k].a);toast('Answer copied')}catch{toast('Select the answer and copy it manually.')}return
+ }
+ if(a==='erasechat'){if(confirm('Clear this role’s conversation?')){note(current).log=[];note(current).question='';render()}return}
+ if(a==='layout'){version(current).layout=k;render();return}
+ if(a==='polish'||a==='rewrite'){
+ if(active)return toast('Wait for the current request or cancel it.')
+ const v=version(current)
+ if(v.pending?.length&&!confirm('Replace the remaining suggestions?'))return
+ v.single=a==='polish'?+k:null;promptDialog('batch',current);return
+ }
+ if(a==='approve'||a==='skip'){
+ const v=version(current),r=v.pending[+k],t=r.t.trim().replace(listMarker,'')
+ if(a==='approve'){
+ if(!t||t.includes('\n')||t.endsWith('?'))return toast('Use a single complete statement.')
+ if(v.ordered[r.i]?.text!==r.source)return toast('The source changed. Generate fresh suggestions.')
+ const warning=risk(r.source,t)
+ if(warning&&!confirm(warning+' Have you verified this against your experience?'))return
+ v.ordered[r.i].text=t;v.edited=true;v.before=false
+ }
+ v.pending.splice(+k,1)
+ if(!v.pending.length)note(current).suggestions.batch='Review complete. Check the tailored preview before exporting.'
+ render();$('#revisions')?.scrollIntoView({block:'nearest'});return
  }
  if(a==='before'||a==='after'){version(current).before=a==='before';render();return}
  if(a==='docx')return exportResume(current)
@@ -542,20 +638,16 @@ document.addEventListener('click',e=>{
  if(a==='commitcv'){
  const text=$('#cvinput').value.trim()
  if(!text)return $('#cvinput').focus()
- delete note(current).cvTarget;const v=version(current);v.ordered=parseResume(text).map(r=>({...r,keys:scan(r.text)}));v.before=false;v.edited=true;modal.close();render();return
+ delete note(current).cvTarget;const v=version(current);v.pending=[];note(current).suggestions.batch='';v.ordered=parseResume(text).map(r=>({...r,keys:scan(r.text)}));v.before=false;v.edited=true;modal.close();render();return
  }
- if(a==='resetcv'){if(!version(current).edited||confirm('Reset manual changes in this version?')){delete note(current).cvTarget;delete note(current).cv;render()}return}
+ if(a==='resetcv'){if(!version(current).edited||confirm('Reset manual changes in this version?')){delete note(current).cvTarget;delete note(current).cv;delete note(current).suggestions.batch;render()}return}
  if(a==='stop')return cancelAI('Request canceled. Retry when ready.')
  if(a==='ai')return promptDialog(k,current)
- if(a==='accept'){const draft=$('#bullet');draft.value=note(current).suggestions.studio;draft.dispatchEvent(new Event('input',{bubbles:true}));refreshCoach();draft.focus();return}
  if(a==='print')return window.print()
  if(a==='download')return exportNotes(current)
- if(a==='useproof'){delete note(current).cvTarget;const n=note(current);n.initialized=true;n.bullet=brief(current).examples[+k].line;delete n.suggestions.studio;tab=4;render();window.scrollTo(0,0);return}
  if(a==='collapse'){compact=!compact;render();return}
  if(a==='send')return runAI(k,current)
  if(a==='focus'){focusSkill=k;render();$('.node.on')?.focus({preventScroll:true});return}
- if(a==='copy'){if(!navigator.clipboard){$('#bullet').select();return toast('Copy the selected text using your keyboard.')}navigator.clipboard.writeText($('#bullet').value).then(()=>toast('Draft copied')).catch(()=>{$('#bullet').select();toast('Use your keyboard to copy the selection.')});return}
- if(a==='line'){delete note(current).cvTarget;const draft=$('#bullet');draft.value=b.textContent;draft.dispatchEvent(new Event('input',{bubbles:true}));draft.focus();return}
  if(a==='feedback'){const n=note(current);$('#feedback').innerHTML=n.feedback[n.n]=feedback(current);return}
  if(a==='next'){cancelAI('');const n=note(current);n.n=(n.n+1)%3;delete n.suggestions.interview;render();return}
  if(a==='close')return modal.close()
@@ -572,22 +664,26 @@ document.addEventListener('click',e=>{
  if(a==='delete'&&confirm('Remove this listing?')){data.jobs.splice(idx,1);idx=0;modal.close();sim.clear();save()}
  if(a==='clear'&&confirm('Remove your resume and all saved jobs from this browser?')){localStorage.removeItem(key);location.reload();return}
  render()
+ focusThread()
  if(['tab','select','samples'].includes(a))$('#view').classList.add('appear')
  if(['select','tab'].includes(a))window.scrollTo({top:0,behavior:'instant'})
  if(a==='toggle')document.querySelector('[data-act="toggle:'+k+'"]')?.focus({preventScroll:true})
 })
 if(root){
  root.onchange=e=>{
- if(e.target.id==='rolepick'){idx=+e.target.value;render()}
+ if(e.target.id==='rolepick'){idx=+e.target.value;render();focusThread()}
  else if(e.target.matches('select')){data.jobs[e.target.dataset.i].status=e.target.value;save();render()}
  }
  root.oninput=e=>{
  if(!data.jobs[idx])return
  const n=note(data.jobs[idx])
+ if(e.target.id==='question'){n.question=e.target.value;return}
+ if(e.target.id.startsWith('suggest')){
+ const k=+e.target.id.slice(7),r=n.cv.pending[k];r.t=e.target.value;$('#risk'+k).textContent=risk(r.source,r.t);return
+ }
  if(e.target.id==='talking'){n.talking=e.target.value;$('.printnote').textContent=n.talking;return}
  if(active)cancelAI('')
  if(e.target.id==='answer'){n.answers[n.n]=e.target.value;delete n.feedback[n.n];delete n.suggestions.interview;$('#feedback').textContent='';$('.result').textContent=''}
- if(e.target.id==='bullet'){n.bullet=e.target.value;delete n.suggestions.studio;$('#review').innerHTML=review(n.bullet,data.jobs[idx]);$('.result').textContent=''}
  }
 }
 init()
