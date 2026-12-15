@@ -166,7 +166,7 @@ function dashboard(){
  return `${lead()}<div class="metrics panel">${metric(jobs.length,'Listings')}${metric(sent.length,'Applied or later')}${metric(sent.length?percent(Math.round(response*100/sent.length)):'—','Recorded responses')}${metric(jobs.filter(j=>eligibility(j).some(r=>r.fail)).length,'Potential conflicts')}</div>
  <div class="tiles"><div><div class="panel"><small>${sim.size?'Simulated coverage':'Resume coverage'}</small><h2>Role comparison</h2>${rank.map(({j,s,i})=>'<div class="rank">'+button('select:'+i,initials(j)+'<span>'+esc(j.name)+'</span><b>'+percent(s.pct)+'</b>','rankbtn')+bar(s.pct)+(eligibility(j).some(r=>r.fail)?'<span class="caution">Check eligibility</span>':'')+'</div>').join('')}</div>
  <div class="panel"><h3>Locations</h3>${[...locations].map(([a,n])=>group(a,n)).join('')}<h3 class="rule">Hourly pay</h3>${pay.length?pay.sort((a,b)=>b[2]-a[2]).map(([name,value])=>'<p>'+esc(name)+' · <b>'+esc(value)+'</b></p>').join(''):'<p>No explicit hourly rates found. Include a rate like $23/hr in the description to compare pay.</p>'}</div></div>
- <div><div class="panel spotlight"><small>Skill opportunity</small><h2>${gaps[0]?.k||'Review your matches'}</h2><p>${gaps.length?gaps[0].count+' listing(s) mention this gap. Required in '+gaps[0].required+'.':'No common gaps detected.'}</p>${button('tab:1','Explore skill tree →','primary')}</div>
+ <div><div class="panel spotlight"><small>Skill opportunity</small><h2>${gaps[0]?.k||'Review your matches'}</h2><p>${gaps.length?gaps[0].count+(gaps[0].count===1?' role mentions':' roles mention')+' this gap. Required in '+gaps[0].required+'.':'No common gaps detected.'}</p>${button('tab:1','Explore skill tree →','primary')}</div>
  <div class="panel"><h3>Application stages</h3>${statuses.map(a=>group(a,jobs.filter(j=>j.status===a).length)).join('')}<p>Responses include interviews, offers and rejections. Counts use current status only.</p>${button('tab:2','Update tracker →','link')}</div></div></div>`
 }
 function tree(){
@@ -426,14 +426,14 @@ function priority(){
  const s=stats(j),required=s.all.filter(k=>s.terms[k].mode==='Required'),known=required.filter(k=>s.hit.includes(k))
  return {j,i,s,required,known,flag:eligibility(j).some(x=>x.fail)}
  })
- return rows.filter(r=>r.j.status==='Saved'&&r.s.all.length).sort((a,b)=>Number(a.flag)-Number(b.flag)||b.s.base-a.s.base||b.known.length-a.known.length)[0]
+ return rows.filter(r=>r.j.status==='Saved'&&r.s.all.length&&!due(r.j).includes('passed')).sort((a,b)=>Number(a.flag)-Number(b.flag)||b.s.base-a.s.base||b.known.length-a.known.length)[0]
 }
 function lead(){
  const p=priority()
  if(!p)return '<div class="panel"><h2>Keep track of your next step</h2>'+button('tab:2','Review applications →','primary')+'</div>'
  const {s,j,i,flag,known,required}=p
  const gap=required.find(k=>!known.includes(k))
- return '<section class="launch"><div><small>'+(flag?'Check eligibility first':'Suggested starting point')+'</small><h2>'+esc(j.name)+'</h2><b>'+esc(j.company)+'</b><p>'+s.hit.length+' of '+s.all.length+' tracked skills match. '+(required.length?known.length+' of '+required.length+' required skills appear on your resume. ':'')+(flag?'Check the flagged requirement.':gap?'Review '+gap+' before applying.':'Check the posting for other requirements.')+'</p><div class="actions">'+button('select:'+i,'Analyze role →','primary')+button('compare:'+i,'✦ Compare with AI','outline')+'</div><details><summary>Why this role?</summary><p>Saved listings with tracked skills are sorted by original coverage, with known GPA or date conflicts last. Required matches break ties. Check other eligibility rules yourself.</p></details></div><div class="orbit" style="--turn:'+s.base+'%"><div><strong>'+percent(s.base)+'</strong><span>Skill coverage</span></div></div></section>'
+ return '<section class="launch"><div><small>'+(flag?'Check eligibility first':'Suggested starting point')+'</small><h2>'+esc(j.name)+'</h2><b>'+esc(j.company)+'</b><p>'+s.hit.length+' of '+s.all.length+' tracked skills match. '+(required.length?known.length+' of '+required.length+' required skills appear on your resume. ':'')+(flag?'Check the flagged requirement.':gap?'Review '+gap+' before applying.':'Check the posting for other requirements.')+'</p><div class="actions">'+button('select:'+i,'Analyze role →','primary')+button('compare:'+i,'✦ Compare with AI','outline')+'</div><details><summary>Why this role?</summary><p>Saved listings with tracked skills and no known past deadline are sorted by original coverage, with known GPA or date conflicts last. Required matches break ties. Check other eligibility rules yourself.</p></details></div><div class="orbit" style="--turn:'+s.base+'%"><div><strong>'+percent(s.base)+'</strong><span>Skill coverage</span></div></div></section>'
 }
 function chat(j){
  const n=note(j),s=stats(j),log=n.log||[]
@@ -517,7 +517,7 @@ function render(){
  <div class="profilebox"><small>${data.demo?'Sample student':'My profile'}</small><p>${prof.length} skills detected</p>${button('profile','Edit profile','link')}
  ${!data.demo&&!present?'<div class="rule">'+(sample().jobs.every(x=>jobs.some(y=>y.source===x.source))?'':button('samples','Load examples','link'))+button('clear','Clear local data','red')+'</div>':''}</div></aside>
  <section class="desk"><div class="row"><div><small>${present?'Presenting / ':''}${data.demo?'Sample profile · 2027 summaries':'Personal workspace'}</small><h1>${sections[tab]}</h1></div><div class="actions">${data.demo?button('start','Use my resume','primary'):button('profile','Edit resume')}${button('job','+ Add listing',data.demo?'outline':'primary')}</div></div>
- <p>${present?'Presentation changes reset on reload.':data.demo?'Try the sample, or choose Use my resume to start. Sample edits reset on reload.':'Saved in this browser. Clear your data on shared devices.'} ${notice}</p>
+ <p>${present?'Presentation changes reset on reload.':data.demo?'Try the sample or choose Use my resume. Sample edits reset on reload.':'Saved in this browser. Clear your data on shared devices.'} ${notice}</p>
  ${j&&[0,5,6,7,8].includes(tab)?'<div class="pick"><select id="rolepick" aria-label="Choose a listing">'+jobs.map((r,i)=>'<option value="'+i+'" '+(i===idx?'selected':'')+'>'+esc(r.name)+' · '+esc(r.company)+'</option>').join('')+'</select>'+button('edit','Edit listing','link')+'</div>':''}
  ${sim.size?'<div class="row simulation"><b>Simulating · '+[...sim].join(', ')+'</b>'+button('reset','Reset simulation','link')+'</div>':''}
  ${!data.demo&&!present?'<div class="mobiletools">'+(jobs.length&&!sample().jobs.every(x=>jobs.some(y=>y.source===x.source))?button('samples','Load examples','link'):'')+button('clear','Clear local data','red')+'</div>':''}<div id="view">${content}</div>
@@ -535,9 +535,15 @@ function overview(j){
  <div><section class="panel"><small>Check before applying</small><h3>Requirements & logistics</h3>${flags.map(t=>'<blockquote>'+esc(t)+'</blockquote>').join('')||'Review the full posting manually.'}${demoSource(j)}<details><summary>${demoSource(j)?'Posting summary':'Full listing'}</summary><pre>${esc(j.text)}</pre></details></section>
  ${coach("analysis",j)}<section class="panel"><small>Resume check</small><h3>${top?'Review '+top:'Check the context'}</h3><p>${top?'If you have used '+top+', name the project and what you achieved. Otherwise, look for a way to practice it.':'Review the original posting for degree, location and experience rules. A keyword match alone cannot establish eligibility.'}</p>${button('tab:1','Compare skill gaps →','link')}</section></div></div>`
 }
+function due(j){
+ if(!j.deadline)return ''
+ const now=new Date(),days=Math.round((Date.parse(j.deadline)-Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()))/86400000)
+ if(!Number.isFinite(days))return ''
+ return '<span class="'+(days<=3?'caution':'muted')+'">'+(days<0?'Deadline passed':days===0?'Due today':days===1?'Due tomorrow':'Due in '+days+' days')+'</span>'
+}
 function tracker(){
  const jobs=data.jobs, applied=jobs.filter(j=>j.status!=='Saved').length
- return '<div class="panel"><small>Application pipeline</small><h2>Compare & track</h2><p>'+applied+' of '+jobs.length+' past the saved stage</p>'+bar(100*applied/jobs.length)+statuses.map(k=>'<span class="pill sim">'+k+' · '+jobs.filter(j=>j.status===k).length+'</span>').join('')+jobs.map((j,i)=>{let s=stats(j);return `<div class="track"><div class="row">${button('select:'+i,esc(j.name),'link')}<select aria-label="Status for ${esc(j.name)}" data-i="${i}">${statuses.map(k=>'<option '+(k===j.status?'selected':'')+'>'+k+'</option>').join('')}</select></div><div class="row"><span class="muted">${esc(j.company)}</span><strong>${percent(s.pct)}</strong></div>${bar(s.pct)}<p>${s.all.length?s.left.length?'Missing · '+s.left.join(', '):'All tracked skills covered':'No tracked terms'}</p>${pieces(j.text).filter(x=>/\$|per hour/.test(x)).map(t=>'<p>'+esc(t)+'</p>').join('')}</div>`}).join('')+'</div>'
+ return '<div class="panel"><small>Application pipeline</small><h2>Compare & track</h2><p>'+applied+' of '+jobs.length+' past the saved stage</p>'+bar(100*applied/jobs.length)+statuses.map(k=>'<span class="pill sim">'+k+' · '+jobs.filter(j=>j.status===k).length+'</span>').join('')+jobs.map((j,i)=>({j,i})).sort((a,b)=>(a.j.deadline||"9999").localeCompare(b.j.deadline||"9999")).map(({j,i})=>{let s=stats(j);return `<div class="track"><div class="row">${button('select:'+i,esc(j.name),'link')}<select aria-label="Status for ${esc(j.name)}" data-i="${i}">${statuses.map(k=>'<option '+(k===j.status?'selected':'')+'>'+k+'</option>').join('')}</select></div><div class="row"><label>Application deadline <input type="date" data-i="${i}" value="${esc(j.deadline||'')}"></label>${j.status==='Saved'?due(j):''}</div><div class="row"><span class="muted">${esc(j.company)}</span><strong>${percent(s.pct)}</strong></div>${bar(s.pct)}<p>${s.all.length?s.left.length?'Missing · '+s.left.join(', '):'All tracked skills covered':'No tracked terms'}</p>${pieces(j.text).filter(x=>/\$|per hour/.test(x)).map(t=>'<p>'+esc(t)+'</p>').join('')}</div>`}).join('')+'</div>'
 }
 function form(a){
  const profile=['profile','start'].includes(a), j=a==='edit'?data.jobs[idx]:null
@@ -592,7 +598,7 @@ function form(a){
  e.preventDefault();let f=new FormData(e.target),body=f.get('body').trim()
  if(!body||(!profile&&(!f.get('role').trim()||!f.get('org').trim())))return alert('Fill in each field.')
  if(profile){if(a==='start'){data={jobs:data.jobs.filter(j=>j.source===undefined),demo:false};idx=0}data.profile=body;data.grad=f.get('grad');data.gpa=f.get('gpa');for(const item of data.jobs)notes.delete(item)}
- else{let r={name:f.get('role'),company:f.get('org'),text:body,status:j?.status||'Saved'};if(j)data.jobs[idx]=r;else idx=data.jobs.push(r)-1}
+ else{let r={name:f.get('role'),company:f.get('org'),text:body,deadline:j?.deadline||'',status:j?.status||'Saved'};if(j)data.jobs[idx]=r;else idx=data.jobs.push(r)-1}
  sim.clear();tab=0;modal.close();save();render()
  }
 }
@@ -672,6 +678,7 @@ document.addEventListener('click',async e=>{
 if(root){
  root.onchange=e=>{
  if(e.target.id==='rolepick'){idx=+e.target.value;render();focusThread()}
+ else if(e.target.type==='date'){data.jobs[e.target.dataset.i].deadline=e.target.value;save();render()}
  else if(e.target.matches('select')){data.jobs[e.target.dataset.i].status=e.target.value;save();render()}
  }
  root.oninput=e=>{
