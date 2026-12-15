@@ -34,11 +34,11 @@ const key='shortlist-work-v1'
 let data=sample(),idx=1,tab=3,notice=''
 if(root&&!present)try{
  const saved=JSON.parse(localStorage.getItem(key))
- if(saved?.jobs&&typeof saved.profile==='string'){data=saved;idx=0}
+ if(saved?.jobs&&typeof saved.profile==='string'){data=saved;idx=0}else{const extra=JSON.parse(localStorage.getItem(key+'-jobs')||'[]');if(Array.isArray(extra))data.jobs.push(...extra)}
 }catch{notice='Storage unavailable.'}
 function save(){
- if(present||data.demo)return
- try{localStorage.setItem(key,JSON.stringify(data))}catch{notice='Storage unavailable. Changes will last until refresh.'}
+ if(present)return
+ try{if(data.demo)localStorage.setItem(key+'-jobs',JSON.stringify(data.jobs.filter(j=>j.source===undefined)));else{localStorage.setItem(key,JSON.stringify(data));localStorage.removeItem(key+'-jobs')}}catch{notice='Storage unavailable. Changes will last until refresh.'}
 }
 const statuses=['Saved','Applied','Interview','Offer','Rejected','Withdrawn']
 const cache=new Map()
@@ -68,7 +68,41 @@ const bar=n=>'<div class="bar"><i style="width:'+(n||0)+'%"></i></div>'
 const button=(action,title,cls='outline')=>'<button type="button" class="'+cls+'" data-act="'+action+'">'+title+'</button>'
 const pills=a=>a.map(k=>'<span class="pill">✓ '+k+'</span>').join('')
 const initials=j=>'<span class="initial '+(j.source===0?'':j.source?'sp':'other')+'">'+esc(j.company.startsWith('S&P')?'SP':j.company.slice(0,2).toUpperCase())+'</span>'
-const demoSource=j=>Number.isInteger(j.source)&&sources[j.source]?'<a class="link" href="'+sources[j.source]+'" target="_blank" rel="noopener noreferrer">Posting source ↗</a>':''
+function listingURL(raw){
+ try{
+ const u=new URL(raw.trim())
+ if(!/^https?:$/.test(u.protocol)||u.username||u.password||!u.hostname.includes('.')||u.pathname==='/'&&!u.search&&!u.hash||/\/(?:userhome|applications|candidatehome|login|signin|myapplications)(?:[/?_]|$)/i.test(u.pathname)||[...u.searchParams.keys()].some(k=>/password|token|signature|session/i.test(k)))return ''
+ return u.href
+ }catch{return ''}
+}
+const sourceURL=j=>listingURL(j?.url||sources[j?.source]||'')
+const demoSource=j=>sourceURL(j)?'<a class="link" href="'+esc(sourceURL(j))+'" target="_blank" rel="noopener noreferrer">Open posting ↗</a>':''
+function jobKey(url){
+ const u=new URL(url)
+ for(const k of [...u.searchParams.keys()])if(/^(utm_|trk|trackingId|refId|gh_src|source$|ref$)/i.test(k))u.searchParams.delete(k)
+ u.searchParams.sort()
+ return u.hostname.replace(/^www\./,'')+u.pathname.replace(/\/$/,'')+u.search+(u.hash.startsWith('#/')?u.hash:'')
+}
+function validDay(y,m,d){
+ const date=new Date(Date.UTC(+y,+m-1,+d))
+ return +y>=2000&&+y<2100&&date.getUTCMonth()===+m-1&&date.getUTCDate()===+d?date.toISOString().slice(0,10):''
+}
+function findDeadline(body){
+ const hits=new Map(),months='jan feb mar apr may jun jul aug sep oct nov dec'.split(' ')
+ const text=body.replace(/\s+/g,' ')
+ const label=/\b(?:application(?:s)?(?:\s+submission)?\s+(?:deadline|due|clos(?:es?|ing|ure)|end date|accepted (?:through|until)|must be (?:received|submitted) by)|apply (?:by|before|until|through)|last (?:date|day) to apply|(?:posting|job|position|vacancy) (?:end date|closes|closing date)|(?:application )?closing date|deadline(?: to apply| for applications)?|accepting applications (?:through|until))\b/gi
+ for(const m of text.matchAll(label)){
+ const rest=text.slice(m.index+m[0].length,m.index+m[0].length+90)
+ const dm=rest.match(/^[\s:.,–—-]*(?:(?:on|is|of|by|date|at|the|sun\w*|mon\w*|tue\w*|wed\w*|thu\w*|fri\w*|sat\w*|[0-9]{1,2}:[0-9]{2}|[ap]\.?m\.?|[ecmp][sd]?t)[\s,:.-]+)*?(?:(20\d\d)-(\d{1,2})-(\d{1,2})|(\d{1,2})[/-](\d{1,2})[/-](20\d\d)|([a-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(20\d\d)|(\d{1,2})\s+([a-z]{3,9})\.?,?\s+(20\d\d))\b/i)
+ if(!dm)continue
+ const month=dm[7]||dm[11]
+ if(month&&!/^(jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|jun(e)?|jul(y)?|aug(ust)?|sep(t(ember)?)?|oct(ober)?|nov(ember)?|dec(ember)?)$/i.test(month))continue
+ const day=dm[1]?validDay(dm[1],dm[2],dm[3]):dm[4]?validDay(dm[6],dm[4],dm[5]):validDay(dm[9]||dm[12],months.indexOf((dm[7]||dm[11]).toLowerCase().slice(0,3))+1,dm[8]||dm[10])
+ if(day)hits.set(day,m[0]+dm[0])
+ }
+ if(hits.size===1){const [day,quote]=[...hits][0];return {day,quote}}
+ return {day:'',quote:hits.size?'Multiple deadlines found. Choose the right one.':/rolling basis|until filled|rolling (?:admissions|applications|deadline)/i.test(text)?'Rolling applications. Check the posting regularly.':'No clear deadline found. Leave blank if unknown.'}
+}
 function init(){
  const theme=$('.theme')
  function icon(){
@@ -506,8 +540,8 @@ function render(){
  <div class="profilebox"><small>${data.demo?'Sample student':'My profile'}</small><p>${prof.length} skills detected</p>${button('profile','Edit profile','link')}
  ${!data.demo&&!present?'<div class="rule">'+(sample().jobs.every(x=>jobs.some(y=>y.source===x.source))?'':button('samples','Load examples','link'))+button('clear','Clear local data','red')+'</div>':''}</div></aside>
  <section class="desk"><div class="row"><div><small>${present?'Presenting / ':''}${data.demo?'Sample profile · 2027 summaries':'Personal workspace'}</small><h1>${sections[tab]}</h1></div><div class="actions">${data.demo?button('start','Use my resume','primary'):button('profile','Edit resume')}${button('job','+ Add listing',data.demo?'outline':'primary')}</div></div>
- <p>${present?'Sample changes reset on reload.':data.demo?'Try the sample or choose Use my resume. Sample edits reset on reload.':'Saved in this browser. Clear your data on shared devices.'} ${notice}</p>
- ${j&&[0,5,6,7,8].includes(tab)?'<div class="pick"><select id="rolepick" aria-label="Choose a listing">'+jobs.map((r,i)=>'<option value="'+i+'" '+(i===idx?'selected':'')+'>'+esc(r.name)+' · '+esc(r.company)+'</option>').join('')+'</select>'+button('edit','Edit listing','link')+'</div>':''}
+ <p>${present?'Sample changes reset on reload.':data.demo?'Your own listings save in this browser. Sample edits reset on reload.':'Saved in this browser. Clear your data on shared devices.'} ${notice}</p>
+ ${j&&[0,5,6,7,8].includes(tab)?'<div class="pick"><select id="rolepick" aria-label="Choose a listing">'+jobs.map((r,i)=>'<option value="'+i+'" '+(i===idx?'selected':'')+'>'+esc(r.name)+' · '+esc(r.company)+'</option>').join('')+'</select>'+button('edit','Edit listing','link')+demoSource(j)+'</div>':''}
  ${!data.demo&&!present?'<div class="mobiletools">'+(jobs.length&&!sample().jobs.every(x=>jobs.some(y=>y.source===x.source))?button('samples','Load examples','link'):'')+button('clear','Clear local data','red')+'</div>':''}<div id="view">${content}</div>
  <details><summary>How skills are matched</summary><p>Shortlist checks the posting and resume for named skills and common synonyms. Required and preferred labels come from the wording in the listing. “No mention” means we didn’t find the term in the resume. Open the skill in Analyzer to check both sources.</p><p>${skills.length} tracked terms · ${skills.join(', ')}</p></details></section></div>`
 }
@@ -525,7 +559,7 @@ function overview(j){
  const lead=examples[0],gap=related[0]
  const checks=pieces(j.text).filter(t=>/graduat|GPA|sponsor|authoriz|visa|enroll|major|degree|year[s]? of|citizen|relocat|on.site|hybrid|remote|\$|per hour|deadline|must|eligible|eligibility|class of|juniors?/i.test(t))
  const leadText=lead?'<small>From your resume</small><blockquote>'+esc(lead.line.replace(listMarker,''))+'</blockquote>'+pills(lead.skills):'<p>Look for a school or work example related to this posting.</p>'
- return (issues.length?checkPanel(j):'')+'<div class="tiles evidence"><div><section class="panel"><small>Job posting vs. resume</small><h2>What the role asks for</h2><p>Open a skill to see the exact wording.</p>'+(groups||'<p>No tracked terms found. Read the original posting below.</p>')+'</section><details class="panel"><summary>Posting & eligibility</summary>'+checks.map(t=>'<blockquote>'+esc(t)+'</blockquote>').join('')+(issues.length?'':checkPanel(j))+demoSource(j)+'<pre>'+esc(j.text)+'</pre></details></div><div><section class="panel spotlight story"><h2>What to highlight</h2>'+leadText+(gap?'<div class="rule"><b>Check '+esc(gap.k)+'</b><p>The resume mentions '+esc(gap.adj)+'. That alone doesn’t show experience with '+esc(gap.k)+'.</p>'+button('inspect:'+gap.k,'Explore '+esc(gap.k)+' →','link')+'</div>':'')+'<div class="actions">'+button('tab:7','Build tailored resume →','primary')+button('tab:6','Prep sheet','outline')+'</div></section>'+coach('analysis',j)+'</div></div>'
+ return (issues.length?checkPanel(j):'')+'<div class="tiles evidence"><div><section class="panel"><small>Job posting vs. resume</small><h2>What the role asks for</h2><p>Open a skill to see the exact wording.</p>'+(groups||'<p>No tracked terms found. Read the original posting below.</p>')+'</section><details class="panel"><summary>Posting & eligibility</summary>'+checks.map(t=>'<blockquote>'+esc(t)+'</blockquote>').join('')+(issues.length?'':checkPanel(j))+'<pre>'+esc(j.text)+'</pre></details></div><div><section class="panel spotlight story"><h2>What to highlight</h2>'+leadText+(gap?'<div class="rule"><b>Check '+esc(gap.k)+'</b><p>The resume mentions '+esc(gap.adj)+'. That alone doesn’t show experience with '+esc(gap.k)+'.</p>'+button('inspect:'+gap.k,'Explore '+esc(gap.k)+' →','link')+'</div>':'')+'<div class="actions">'+button('tab:7','Build tailored resume →','primary')+button('tab:6','Prep sheet','outline')+'</div></section>'+coach('analysis',j)+'</div></div>'
 }
 function due(j){
  if(!j.deadline)return ''
@@ -535,14 +569,74 @@ function due(j){
 }
 function tracker(){
  const jobs=data.jobs, applied=jobs.filter(j=>j.status!=='Saved').length
- return '<div class="panel"><small>Application pipeline</small><h2>Compare & track</h2><p>'+applied+' of '+jobs.length+' past the saved stage</p>'+bar(100*applied/jobs.length)+statuses.map(k=>'<span class="pill sim">'+k+' · '+jobs.filter(j=>j.status===k).length+'</span>').join('')+jobs.map((j,i)=>({j,i})).sort((a,b)=>(a.j.deadline||"9999").localeCompare(b.j.deadline||"9999")).map(({j,i})=>{let s=stats(j);return `<div class="track"><div class="row">${button('select:'+i,esc(j.name),'link')}<select aria-label="Status for ${esc(j.name)}" data-i="${i}">${statuses.map(k=>'<option '+(k===j.status?'selected':'')+'>'+k+'</option>').join('')}</select></div><div class="row"><label>Application deadline <input type="date" data-i="${i}" value="${esc(j.deadline||'')}"></label>${j.status==='Saved'?due(j):''}</div><div class="row"><span class="muted">${esc(j.company)}</span><strong>${s.hit.length} matching terms</strong></div><p>${s.all.length?s.missing.length?'No mention · '+s.missing.join(', '):'All tracked skills covered':'No tracked terms'}</p>${pieces(j.text).filter(x=>/\$|per hour/.test(x)).map(t=>'<p>'+esc(t)+'</p>').join('')}</div>`}).join('')+'</div>'
+ return '<div class="panel"><small>Application pipeline</small><h2>Compare & track</h2><p>'+applied+' of '+jobs.length+' past the saved stage</p>'+bar(100*applied/jobs.length)+statuses.map(k=>'<span class="pill sim">'+k+' · '+jobs.filter(j=>j.status===k).length+'</span>').join('')+jobs.map((j,i)=>({j,i})).sort((a,b)=>(a.j.deadline||"9999").localeCompare(b.j.deadline||"9999")).map(({j,i})=>{let s=stats(j);return `<div class="track"><div class="row">${button('select:'+i,esc(j.name),'link')}<select aria-label="Status for ${esc(j.name)}" data-i="${i}">${statuses.map(k=>'<option '+(k===j.status?'selected':'')+'>'+k+'</option>').join('')}</select></div><div class="row">${demoSource(j)}${button("manage:"+i,"Edit listing","link")}</div>${j.notes?'<details><summary>Private notes</summary><p style="white-space:pre-wrap">'+esc(j.notes)+'</p></details>':''}<div class="row"><label>Application deadline <input type="date" data-i="${i}" value="${esc(j.deadline||'')}"></label>${j.status==='Saved'?due(j):''}</div><div class="row"><span class="muted">${esc(j.company)}</span><strong>${s.hit.length} matching terms</strong></div><p>${s.all.length?s.missing.length?'No mention · '+s.missing.join(', '):'All tracked skills covered':'No tracked terms'}</p>${pieces(j.text).filter(x=>/\$|per hour/.test(x)).map(t=>'<p>'+esc(t)+'</p>').join('')}</div>`}).join('')+'</div>'
+}
+function listingForm(j){
+ const [org,...parts]=(j?.company||'').split(' · ')
+ modal.innerHTML='<form class="listingForm"><div class="row"><h2>'+(j?'Edit listing':'Add listing')+'</h2>'+button('close','Close','link')+'</div><label for="jobURL">Posting link</label><div class="urlbar"><input type="url" id="jobURL" required maxlength="3000" placeholder="https://careers.company.com/job/…" autocomplete="off"><button class="outline" type="button" id="lookup">Autofill ↗</button></div><p id="importHint" role="status"></p><label for="jobBody">Job description</label><textarea id="jobBody" required placeholder="Paste the full posting, including qualifications and the application deadline."></textarea><div class="pair"><label>Internship title<input required id="jobTitle" maxlength="120" placeholder="Marketing Intern"></label><label>Company<input required id="jobOrg" maxlength="100" placeholder="Company name"></label></div><div class="pair"><label>Location · Optional<input id="jobPlace" maxlength="100" placeholder="Seattle, WA or remote"></label><label>Application deadline<input type="date" id="jobDate"></label></div><p id="dateHint" role="status"></p><details><summary>Application status & private notes</summary><label>Status<select id="jobStatus">'+statuses.map(x=>'<option>'+x+'</option>').join('')+'</select></label><label>Personal notes<textarea maxlength="2000" id="jobNotes" placeholder="Recruiter, referral, follow-up or housing details"></textarea></label><p>Notes stay in this browser and are excluded from AI prompts.</p></details><div class="row savebar"><button class="primary" type="submit">'+(j?'Save changes':'Save & analyze →')+'</button>'+(j?button('delete','Delete listing','red'):'<span class="muted">'+(present?'Resets on reload':'Saved on this device')+'</span>')+'</div></form>'
+ const form=modal.querySelector('form'),url=$('#jobURL'),body=$('#jobBody'),role=$('#jobTitle'),company=$('#jobOrg'),place=$('#jobPlace'),deadline=$('#jobDate'),status=$('#jobStatus'),notesField=$('#jobNotes'),hint=$('#importHint'),dateHint=$('#dateHint'),lookup=$('#lookup')
+ const info='Use the public job page. Autofill checks supported sites through Cloudflare. You can also paste the text below.'
+ url.value=sourceURL(j);role.value=j?.name||'';company.value=org;place.value=parts.join(' · ');body.value=j?.text||'';deadline.value=j?.deadline||'';status.value=j?.status||'Saved';notesField.value=j?.notes||''
+ let locked=!!deadline.value,expiry='',generation=0
+ function validate(){
+ const raw=url.value.trim(),u=listingURL(raw)
+ const duplicate=u&&data.jobs.find(x=>x!==j&&sourceURL(x)&&jobKey(sourceURL(x))===jobKey(u))
+ let msg=raw&&!u?'Paste the full job posting URL, including https://. Account and sign-in links don’t work.':duplicate?'Already saved as '+duplicate.name+'. Open it from Tracker.':''
+ url.setCustomValidity(msg);hint.textContent=msg||info
+ return msg?'':u
+ }
+ function scanDate(){
+ const result=findDeadline(body.value)
+ if(!result.day&&expiry&&/^\d{4}-\d{2}-\d{2}$/.test(expiry)&&validDay(...expiry.split('-'))&&result.quote.startsWith('No clear')){
+ result.day=expiry;result.quote='Posting expires '+expiry+'. Confirm the application cutoff.'
+ }
+ if(!locked)deadline.value=result.day
+ const label=locked?'Your date is kept. ':result.day?'Detected · ':''
+ dateHint.textContent=label+(body.value.trim()||result.day?result.quote:'Include a deadline with the year to autofill it, or leave blank.')+(deadline.value?' '+due({deadline:deadline.value}).replace(/<[^>]+>/g,''):'')
+ }
+ url.oninput=()=>{generation++;lookup.disabled=false;lookup.textContent='Autofill ↗';expiry='';validate();scanDate()}
+ deadline.oninput=()=>{locked=!!deadline.value;if(locked)scanDate();else dateHint.textContent='Date cleared. Edit the description to scan again.'}
+ body.oninput=()=>{expiry='';scanDate()}
+ lookup.onclick=async()=>{
+ const target=validate()
+ if(!target)return url.reportValidity()
+ const id=++generation,ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),10000)
+ lookup.disabled=true;lookup.textContent='Checking…';hint.textContent='Looking for public job details…'
+ try{
+ const safe=new URL(target);safe.search='';safe.hash=''
+ const res=await fetch('/api/listing',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({url:safe.href}),signal:ctrl.signal})
+ const result=await res.json()
+ if(generation!==id||!form.isConnected)return
+ if(!result.job){hint.textContent=result.message||result.error||'Paste the description to scan for a deadline.';return}
+ const job=result.job
+ for(const [field,value] of [[role,job.role],[company,job.org],[place,job.place],[body,job.text]])if(!field.value.trim()&&value)field.value=value.slice(0,field.maxLength>0?field.maxLength:40000)
+ expiry=job.expiry;scanDate()
+ hint.textContent='Filled available blank fields. Check the role, description and date before saving.'
+ }catch{if(id===generation)hint.textContent='Couldn’t read this site. Paste the description below to scan it.'}
+ finally{clearTimeout(timer);if(id===generation){lookup.disabled=false;lookup.textContent='Autofill ↗'}}
+ }
+ form.onsubmit=e=>{
+ e.preventDefault()
+ const link=validate()
+ if(!link)return url.reportValidity()
+ for(const el of [body,role,company])if(!el.value.trim()){el.value='';return el.reportValidity()}
+ const r={name:role.value.trim(),company:[company.value.trim(),place.value.trim()].filter(Boolean).join(' · '),text:body.value.trim(),url:link,deadline:deadline.value,status:status.value,notes:notesField.value.trim()}
+ if(j){
+ if(j.source!==undefined&&link===sourceURL(j))r.source=j.source
+ if(j.name===r.name&&j.company===r.company&&j.text===r.text)Object.assign(j,r)
+ else data.jobs[idx]=r
+ }else idx=data.jobs.push(r)-1
+ generation++;focusSkill='';tab=0;modal.close();save();render();window.scrollTo(0,0)
+ }
+ validate();scanDate();modal.showModal();modal.scrollTop=0
 }
 function form(a){
- const profile=['profile','start'].includes(a), j=a==='edit'?data.jobs[idx]:null
- modal.innerHTML=`<form><div class="row"><h2>${profile?'Resume':j?'Edit listing':'New listing'}</h2>${button('close','Close','link')}</div>
- ${profile?'<p>Paste your resume or import a text-based PDF. Contact details are optional. Personal workspaces are saved in this browser. Next, paste a job description or load example roles. Saving resets tailored drafts and chat. Starting a workspace removes sample listings. Presentation changes reset when reloaded.</p><label>Drop a PDF or TXT here, or browse</label><input type="file" accept=".txt,.pdf" aria-label="Import text or PDF"><small id="msg">For PDF import only, the browser loads PDF.js from jsDelivr. Parsing happens locally. You can also copy and paste.</small>':'<label>Role<input required name="role" maxlength="95" value="'+esc(j?.name||'')+'"></label><label>Company · Location<input placeholder="Acme · Seattle, WA" required name="org" maxlength="100" value="'+esc(j?.company||'')+'"></label>'}
- ${profile?`<div class="pair"><label>Graduation <input type="month" name="grad" min="2020-01" max="2049-12" value="${a==='start'?'':esc(data.grad||'')}"></label><label>GPA (4.0 scale)<input type="number" name="gpa" min="0" max="4" step="0.01" value="${a==='start'?'':esc(data.gpa||'')}"></label></div><p>Both fields are optional. They help check common eligibility rules.</p>`:''}
- <label for="bodyText">${profile?'Resume text':'Job description'}</label><textarea id="bodyText" required name="body">${esc(profile?(a==='start'?'':data.profile):j?.text||'')}</textarea><div class="row"><button class="btn">Save ${profile?'resume':'listing'}</button>${j?button('delete','Delete listing','red'):''}</div></form>`
+ if(a==='job'||a==='edit')return listingForm(a==='edit'?data.jobs[idx]:null)
+ const profile=true
+ modal.innerHTML=`<form><div class="row"><h2>Resume</h2>${button('close','Close','link')}</div>
+ <p>Paste your resume or import a text-based PDF. Contact details are optional. Personal workspaces are saved in this browser. Saving resets drafts and chat. Starting a workspace keeps your own listings and removes the examples.</p><label>Drop a PDF or TXT here, or browse</label><input type="file" accept=".txt,.pdf" aria-label="Import text or PDF"><small id="msg">For PDF import only, the browser loads PDF.js from jsDelivr. Parsing happens locally.</small>
+ <div class="pair"><label>Graduation <input type="month" name="grad" min="2020-01" max="2049-12" value="${a==='start'?'':esc(data.grad||'')}"></label><label>GPA (4.0 scale)<input type="number" name="gpa" min="0" max="4" step="0.01" value="${a==='start'?'':esc(data.gpa||'')}"></label></div><p>Both fields are optional.</p>
+ <label for="bodyText">Resume text</label><textarea id="bodyText" required name="body">${esc(a==='start'?'':data.profile)}</textarea><button class="btn">Save resume</button></form>`
  modal.showModal()
  modal.scrollTop=0
  if(profile){
@@ -588,9 +682,9 @@ function form(a){
  }
  modal.querySelector('form').onsubmit=e=>{
  e.preventDefault();let f=new FormData(e.target),body=f.get('body').trim()
- if(!body||(!profile&&(!f.get('role').trim()||!f.get('org').trim())))return alert('Fill in each field.')
- if(profile){if(a==='start'){data={jobs:data.jobs.filter(j=>j.source===undefined),demo:false};idx=0}data.profile=body;data.grad=f.get('grad');data.gpa=f.get('gpa');for(const item of data.jobs)notes.delete(item)}
- else{let r={name:f.get('role'),company:f.get('org'),text:body,deadline:j?.deadline||'',status:j?.status||'Saved'};if(j)data.jobs[idx]=r;else idx=data.jobs.push(r)-1}
+ if(!body)return alert('Add your resume text.')
+ if(a==='start'){data={jobs:data.jobs.filter(j=>j.source===undefined),demo:false};idx=0}
+ data.profile=body;data.grad=f.get('grad');data.gpa=f.get('gpa');for(const item of data.jobs)notes.delete(item)
  focusSkill='';tab=0;modal.close();save();render()
  }
 }
@@ -657,6 +751,7 @@ document.addEventListener('click',async e=>{
  if(a==='focus'){focusSkill=k;render();$('.node.on')?.focus({preventScroll:true});return}
  if(a==='feedback'){const n=note(current);$('#feedback').innerHTML=n.feedback[n.n]=feedback(current);return}
  if(a==='next'){cancelAI('');const n=note(current);n.n=(n.n+1)%3;delete n.suggestions.interview;render();return}
+ if(a==='manage'){idx=+k;return listingForm(data.jobs[idx])}
  if(a==='close')return modal.close()
  if(['profile','start','job','edit'].includes(a))return form(a)
  if(a==='samples'){
@@ -666,8 +761,9 @@ document.addEventListener('click',async e=>{
  }
  if(a==='tab')tab=+k
  if(a==='select'){idx=+k;tab=0}
- if(a==='delete'&&confirm('Remove this listing?')){data.jobs.splice(idx,1);idx=0;modal.close();focusSkill='';save()}
- if(a==='clear'&&confirm('Remove your resume and all saved jobs from this browser?')){localStorage.removeItem(key);location.reload();return}
+ if(a==='delete'&&!confirm('Remove this listing?'))return
+ if(a==='delete'){data.jobs.splice(idx,1);idx=0;modal.close();focusSkill='';save()}
+ if(a==='clear'&&confirm('Remove your resume and all saved jobs from this browser?')){localStorage.removeItem(key);localStorage.removeItem(key+'-jobs');location.reload();return}
  render()
  focusThread()
  if(['tab','select','samples'].includes(a))$('#view').classList.add('appear')
