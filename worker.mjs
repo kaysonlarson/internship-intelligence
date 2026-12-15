@@ -1,6 +1,6 @@
 const tasks={
- analysis:'Give a short role-specific briefing. Identify one strong resume example, one gap and a requirement the applicant should verify. Separate requirements from preferences. Never give hiring odds.',
- studio:'Return one polished resume bullet based ONLY on the selected bullet. Use an action verb and concrete language. Keep all numbers and factual details. Do not infer impact, duties or tools. If the evidence is too weak, ask a question instead.',
+ analysis:'Write three short lines labeled Strength, Evidence gap, Verify. Lead with a specific example and the job requirement or preference it supports. Describe one skill as missing from these excerpts only. Never say the person lacks a skill. Suggest a specific way to demonstrate it if true. Flag one explicit requirement to check. No introduction or hiring odds.',
+ studio:'Return one polished resume bullet based ONLY on the selected bullet. Output one sentence without a bullet symbol or preamble. Start with a precise verb, preserve tense and level of responsibility, and emphasize the detail most relevant to the job. Avoid filler like leveraged or successfully. Never copy qualifications from the posting. Keep all numbers and factual details. Do not infer impact, duties or tools. If the evidence is too weak, ask a question instead.',
  interview:'Give specific feedback about the answer to the question. Include a strength, one missing detail and a short follow-up question. Do not invent an outcome.'
 }
 const limits=new Map()
