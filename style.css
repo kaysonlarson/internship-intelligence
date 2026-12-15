@@ -64,3 +64,47 @@ body:has(.pack) :is(header,aside,button,textarea,details,.packetHead:after,.acti
  #paper button{color:black;text-decoration:none;transform:none}
 }
 @page resume{size:letter;margin:.55in}
+
+/* Guided comparison, coaching and document review */
+.launch{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:30px;padding:clamp(22px,3vw,42px);border-radius:26px;background:radial-gradient(ellipse at 100% 0,#51beb820,transparent 55%),linear-gradient(115deg,var(--panel),var(--fade));border:1px solid var(--line);margin:22px 0 18px}
+.launch h2{font-size:clamp(26px,3vw,44px);line-height:1.08;letter-spacing:-.052em;margin:12px 0}
+.launch small,.conversation small,.revisions small{color:var(--blue)}
+.launch p{max-width:52ch;color:var(--muted);line-height:1.48;margin:12px 0 20px}
+.launch details{margin:19px 0 0;font-size:14px}
+.orbit{width:clamp(146px,15vw,194px);aspect-ratio:1;display:grid;place-items:center;border-radius:50%;background:conic-gradient(from 0deg,#7b8bff,#54dac1 var(--turn),var(--ring) var(--turn));box-shadow:0 12px 50px #599bfe21}
+.orbit>div{background:var(--panel);width:91%;height:91%;border-radius:50%;display:grid;align-content:center;text-align:center}
+.orbit strong{font-size:clamp(34px,4vw,58px);line-height:1.08;letter-spacing:-.06em}
+.orbit span{font-size:13px;color:var(--muted)}
+.mentor,.revision{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(230px,1fr);gap:20px}
+.mentor>*{min-width:0}
+.desk .conversation{background:linear-gradient(150deg,var(--fade),var(--panel) 54%);align-self:start}
+.conversation h2{line-height:1.12;margin:15px 0 25px;font-size:clamp(26px,3vw,38px);letter-spacing:-.045em}
+.thread{max-height:50vh;overflow:auto;padding-right:5px;scrollbar-width:thin;overscroll-behavior:contain}
+.thread p,.ask{white-space:pre-wrap;font-size:16px;line-height:1.55;color:var(--text)}
+.ask{margin:0 0 20px auto;background:#405acf;color:white;max-width:88%;padding:14px 18px;border-radius:21px 21px 5px 21px}
+.thread article{padding:4px 4px 24px}
+.thread p{margin:8px 0}
+.suggestions .outline,.layouts button{padding:8px 13px;font-size:13px}
+.suggestions{margin-bottom:24px}
+.desk #question{height:106px;margin-bottom:14px;background:var(--bg)}
+.layouts,.subnav{margin:10px 0 22px}
+.layouts small{margin-right:8px}
+.revisions{background:linear-gradient(120deg,var(--fade),var(--panel))}
+.revisions h3{margin:6px 0}
+.revisions p{margin:7px 0}
+.revision{border-top:1px solid var(--line);grid-template-columns:repeat(2,minmax(0,1fr));margin-top:20px;padding:22px 0 6px}
+.revision b{font-size:14px;color:var(--mint)}
+.revision textarea{font:inherit;line-height:1.45}
+.revision .caution{color:var(--amber)}
+.paper.modern :is(.name,.section){color:#006c65;border-color:#006c65}
+.paper.modern :is(.name,.contact){text-align:left}
+.paper.modern .name{font-size:2em}
+#paper.compact{font-size:12px;line-height:1.22}
+#paper.compact .cvrow{margin:1px 0}
+#paper.compact .section{margin-top:8px}
+dialog input[type=file]{display:block;width:100%;padding:24px 14px;margin:7px 0 14px;border:1px dashed var(--blue);background:var(--soft);cursor:pointer}
+dialog input[type=file].over{outline:3px solid var(--mint)}
+#external{min-height:34vh}
+@media(max-width:1050px){.mentor{grid-template-columns:1fr}.launch{gap:16px}}
+@media(max-width:700px){.revision,.launch{grid-template-columns:1fr}.orbit{display:none}.launch .actions button{width:100%}.desk .launch{margin:12px 0}.layouts{gap:5px}.layouts button{padding:7px 10px}.layouts small{width:100%}.packcta button{flex:auto}.conversation h2{font-size:25px}}
+@media print{#paper.compact{font-size:9.5pt;line-height:1.1}}
