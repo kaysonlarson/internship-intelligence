@@ -32,3 +32,35 @@ body:has(.pack) :is(header,aside,button,textarea,details,.packetHead:after,.acti
 .pack :is(.packetHead,.verify,.panel,.proof){background:white!important;color:#111;padding:8px;margin:0;border:0;box-shadow:none;break-inside:avoid}
 .pack .printnote{display:block;white-space:pre-wrap}#workspace .pack p,#workspace .pack small{color:#222;font-size:10pt;margin:3px 0}.pack h3{font-size:15pt;margin:4px 0}
 }
+
+/* Resume comparison and letter print layout */
+.cvtools,.cvgrid{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(245px,1fr);gap:24px}
+.cvtools{align-items:center;margin:22px 0}
+.cvtools h2{font-size:clamp(22px,2.4vw,34px);margin:8px 0;line-height:1.1}
+.cvtools p,.cvgrid p{font-size:14px;line-height:1.55}
+.cvgrid>*,.previewbox{min-width:0}
+.previewbox>.row{margin-bottom:14px;flex-wrap:wrap;gap:10px}
+.paper{color:#182238;background:white;border-radius:7px;padding:6.5%;box-shadow:0 12px 36px #0001;font:14px/1.36 Arial,sans-serif;letter-spacing:normal;overflow-wrap:anywhere}
+.cvrow{margin:3px 0}
+.cvrow.name{text-align:center;font-size:1.75em;font-weight:700;letter-spacing:.04em}
+.cvrow.contact{text-align:center;font-size:.87em}
+.cvrow.section{margin:1.2em 0 .45em;border-bottom:1px solid #253656;text-transform:uppercase;font-weight:bold;letter-spacing:.08em}
+.cvrow.entry{font-weight:700;margin-top:.55em}
+.cvrow.bullet{display:flex;gap:.55em;padding:3px;margin:2px -3px;align-items:flex-start}
+.cvrow.moved{background:#e8efff;box-shadow:-3px 0 #507afa}
+.cvrow.bullet button{font:inherit;color:inherit;line-height:inherit;letter-spacing:inherit;background:none;text-align:left;display:block;border:none;padding:0;min-width:0;border-radius:0}
+.cvrow.bullet button:is(:hover,:focus-visible){color:#204ac2;text-decoration:underline;text-underline-offset:3px}
+#cvinput{height:55vh;font:15px/1.6 system-ui}
+.sideitems .sidebtn:last-child{grid-column:auto}
+@media(max-width:1100px){.cvtools,.cvgrid{grid-template-columns:1fr;gap:12px}}
+@media(max-width:600px){.paper{font-size:12px;padding:5%}.sideitems .sidebtn:last-child{flex-direction:column}}
+@media print{
+ body:has(#paper) :is(header,.side,.desk>:not(#view),#view>:not(.cvgrid),.cvgrid>:not(.previewbox),.previewbox>:not(#paper),#toast){display:none!important}
+ body:has(#paper),body:has(#paper) :is(.shell,.desk,#workspace,#view,.cvgrid,.previewbox,#paper){display:block;position:static;width:100%;max-width:none;margin:0;padding:0;background:white;color:black;animation:none;box-shadow:none;overflow:visible}
+ #paper{page:resume;font:10.3pt/1.14 Arial,sans-serif}
+ #paper .cvrow{margin:2pt 0;padding:0;background:white;box-shadow:none;break-inside:avoid}
+ #paper .section{margin-top:8pt;break-after:avoid}
+ #paper .entry{break-after:avoid}
+ #paper button{color:black;text-decoration:none;transform:none}
+}
+@page resume{size:letter;margin:.55in}
