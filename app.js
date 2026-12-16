@@ -176,6 +176,40 @@ function note(j){
  return notes.get(j)
 }
 function toast(s){clearTimeout(timer);$('#toast').textContent=s;timer=setTimeout(()=>$('#toast').textContent='',3200)}
+// Only compare dates attached to a graduation requirement. A program year,
+// an example answer or "undergraduate" in a title is not a cutoff.
+function gradCheck(line,date){
+ if(/\b(?:preferred|preferably|ideally|recommended|example|e\.g|i\.e|ie:|optional)\b/i.test(line))return
+ const month='january|february|march|april|may|june|july|august|september|october|november|december'
+ const stamp='(?:('+month+'|spring|fall|summer|winter)\\s+(?:of\\s+)?)?(20[2-4]\\d)\\b'
+ const cue=/\b(?:graduat(?:ing|ion|e|ed)(?:\s+(?:date|window|year|range))?|class of|degree(?:\s+(?:completed|completion))?(?=\s+(?:by|between|in|no later|from)))\b/i
+ const found=cue.exec(line)
+ if(!found)return
+ const tail=line.slice(found.index+found[0].length).trim().toLowerCase()
+ const prefix=/^[:\s–-]*(?:(?:is|of|in|the|during|must be|expected|at least|between|from|by|no later than|no earlier than|on or before|on or after|on|before|after)\s+)*/.exec(tail)[0]
+ const raw=tail.slice(prefix.length)
+ const first=new RegExp('^'+stamp).exec(raw)
+ if(!first)return
+ const rest=raw.slice(first[0].length)
+ if(/^\s+(?:internship|program|season|summer intern|undergraduate)\b/.test(rest))return
+ const second=new RegExp('^\\s*(?:and|through|to|until|or|[-–—/])\\s*'+stamp).exec(rest)
+ const point=(d,end)=>+d[2]*12+(month.split('|').indexOf(d[1])+1||({spring:[1,6],fall:[8,12],summer:[5,9],winter:[1,12]}[d[1]]||[1,12])[+end])
+ let lo=point(first,false),hi=point(second||first,true)
+ const [year,m]=date.split('-').map(Number),d=year*12+m
+ let fail=false
+ if(second){
+  if(/^\s*or\b/.test(rest))fail=![first,second].some(v=>d>=point(v,false)&&d<=point(v,true))
+  else if(lo>hi)return
+  else fail=d<lo||d>hi
+ }else{
+  if(/between|from/.test(prefix)||/^\s*(?:or|and|to|through)\s+(?!earlier|later)/.test(rest))return
+  if(/by|no later|on or before/.test(prefix)||/^\s*or earlier/.test(rest))lo=0
+  else if(/no earlier|on or after/.test(prefix)||/^\s*or later/.test(rest))hi=Infinity
+  else if(/before|after/.test(prefix))return
+  fail=d<lo||d>hi
+ }
+ return {line,fail:!!date&&fail,msg:!date?'Check graduation window':fail?'Check graduation date':'Graduation appears in range'}
+}
 function eligibility(j){
  const checks=[]
  const date=data.grad||'', gpa=data.gpa??''
@@ -185,20 +219,9 @@ function eligibility(j){
    const low=Number(min[1])
    checks.push({line,fail:gpa!==''&&+gpa<low,msg:gpa===''?'Check your GPA':+gpa<low?'GPA below minimum':'GPA meets stated minimum'})
   }
-  if(!/graduat|class of|degree by|degree.*complet/i.test(line))continue
-  const months=['january','february','march','april','may','june','july','august','september','october','november','december']
-  const dates=[...line.toLowerCase().matchAll(/(?:(january|february|march|april|may|june|july|august|september|october|november|december|spring|fall|summer|winter)\s+)?(20[2-4]\d)/g)]
-  if(!dates.length||dates.length>2)continue
-  const point=(d,end)=>+d[2]*12+(months.indexOf(d[1])+1||({spring:[1,6],fall:[8,12],summer:[5,9],winter:[1,12]}[d[1]]||[1,12])[+end])
-  let lo=point(dates[0],false),hi=point(dates.at(-1),true)
-  if(dates.length===1){
-   if(/\bby\b|no later|or earlier|on or before/i.test(line))lo=0
-   else if(/no earlier|or later|on or after/i.test(line))hi=Infinity
-   else if(/before|after|prefer/i.test(line))continue
-  }
-  const [year,month]=date.split('-').map(Number),d=year*12+month
-  const fail=!!date&&(d<lo||d>hi)
-  checks.push({line,fail,msg:!date?'Check graduation window':fail?'Check graduation date':'Graduation appears in range'})
+  const graduation=gradCheck(line,date)
+  if(graduation)checks.push(graduation)
+
  }
  return checks
 }
