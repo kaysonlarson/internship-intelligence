@@ -1,5 +1,6 @@
 const $=s=>document.querySelector(s), root=$('#workspace'), modal=$('dialog')
 const present=location.search.includes('present')
+if(root&&present)root.classList.add('showcase')
 if(present)$('nav').innerHTML='<a href="presentation.html">Introduction</a><a class="outline" href="presentation.html#lessons">Takeaways →</a>'
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const skills='Excel|Tableau|Canva|SQL|Python|Power BI|Google Sheets|CRM|KIPU|Adobe Firefly|Photoshop|DaVinci Resolve|Premiere Pro|Salesforce|HubSpot|Social media|Google Analytics|Google Ads|Meta Ads|A/B testing|HTML|CSS|JavaScript|Java|C++|React|GitHub|Figma|Illustrator|InDesign|PowerPoint|Microsoft Office|Outlook|WordPress|SEO|SEM|Email marketing|Market research|Financial analysis|Business development|Communication|Presentations|Leadership|Teamwork|Project management|Data analysis|Data visualization|Copywriting|Content creation|Event planning|Customer service|Sales|Research|Accounting|Budgeting|Forecasting|Financial modeling|Bloomberg|VBA|Pivot tables|Jira|Asana|Slack|Notion|Adobe Creative Cloud|Mailchimp|TikTok|Instagram|LinkedIn Ads|Public relations|Google Workspace|AWS|Snowflake|Looker|SPSS|SAS|Funnel analysis|Collaboration|Training|Organization|Multitasking|Problem solving|Analytical skills|Attention to detail|Sales prospecting|Cold calling|Product management|SharePoint|Design thinking'.split('|')
@@ -209,6 +210,62 @@ function gapList(){
  const jobs=data.jobs.map(stats)
  return skills.map(k=>({k,count:jobs.filter(s=>s.missing.includes(k)).length,required:jobs.filter(s=>s.missing.includes(k)&&s.terms[k].mode==='Required').length})).filter(s=>s.count).sort((a,b)=>b.count-a.count||skills.indexOf(a.k)-skills.indexOf(b.k))
 }
+function priorities(){
+ const now=new Date(),today=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())
+ const saved=data.jobs.map((j,i)=>({j,i,flag:eligibility(j).find(r=>r.fail),time:Date.parse(j.deadline)})).filter(x=>x.j.status==='Saved').sort((a,b)=>(a.time||Infinity)-(b.time||Infinity))
+ const open=saved.filter(x=>!Number.isFinite(x.time)||x.time>=today)
+ const next=open.find(x=>!x.flag),deadline=open.find(x=>x.time),issue=open.find(x=>x.flag)||saved.find(x=>x.time<today)
+ const card=(label,line,hint,x)=>button(x?'select:'+x.i:'tab:2','<small>'+label+' <span>↗</span></small><b>'+esc(line)+'</b><span>'+hint+'</span>','priority')
+ return '<div class="priorities">'+(next?card('Review next',next.j.name,esc(next.j.company)+(next.time?' · '+due(next.j):''),next):card('Applications','Review your tracker','No unflagged roles waiting'))+
+ (deadline?card('Next deadline',deadline.j.name,esc(deadline.j.deadline)+' · '+due(deadline.j),deadline):card('Deadlines','Add a deadline','Add a deadline in Tracker →'))+
+ (issue?card('Double-check',issue.j.name,issue.time<today?'Deadline passed':esc(issue.flag.msg),issue):card('Eligibility','Review requirements','No GPA or date conflict detected',next))+'</div>'
+}
+function highlight(raw,k){
+ const re=patterns.get(k)
+ if(!re)return esc(raw)
+ const rx=new RegExp(re.source.replace('(?:^|[^a-z0-9])','(^|[^a-z0-9])'),'gi')
+ let html='',start=0
+ for(const m of raw.matchAll(rx)){
+ const from=m.index+m[1].length
+ const end=m.index+m[0].length
+ html+=esc(raw.slice(start,from))+'<mark>'+esc(raw.slice(from,end))+'</mark>'
+ start=end
+ }
+ return html+esc(raw.slice(start))
+}
+function skillProof(s,k,proof){
+ const adj=!proof[k]&&(bridges[k]||[]).find(a=>proof[a]),key=adj||k
+ const lines=proof[key]?[...new Set([proof[key].line,...pieces(data.profile).filter(t=>patterns.get(key).test(t))])].slice(0,2):[]
+ return '<div class="proofline"><small>From the posting</small><p>'+highlight(s.terms[k].line,k)+'</p>'+
+ (lines.length?'<small>'+(adj?'Related experience · '+esc(adj):'From the resume')+'</small>'+lines.map(t=>'<p>'+highlight(t,key)+'</p>').join('')+(adj?'<p>This shows '+esc(adj)+'. Check whether you’ve actually used '+esc(k)+' before adding it.</p>':'')+button('locate:'+key,'Show in resume →','link'):button('inspect:'+k,'See where this skill matters →','link'))+'</div>'
+}
+function locateSkill(k){
+ modal.innerHTML='<div class="row"><small>Original resume</small>'+button('close','Close','link')+'</div><h2>'+esc(k)+'</h2><div class="sourceDoc" tabindex="0">'+highlight(data.profile,k)+'</div>'+button('fromproof','Build tailored resume →','primary')
+ modal.showModal()
+ const el=$('.sourceDoc'),mark=el.querySelector('mark')
+ if(mark)el.scrollTop=mark.offsetTop-el.clientHeight*.37
+}
+function switchButton(j){
+ if(!data.demo||![1,3].includes(j.source))return ''
+ const other=data.jobs.findIndex(r=>r.source===(j.source===1?3:1))
+ return other<0?'':button('switchrole:'+other,'Switch to '+(j.source===1?'sales':'design')+' ⇄','roleSwitch')
+}
+function animateResume(focus){
+ const selector='#paper text[data-cvrow]',capture=()=>Array.from(document.querySelectorAll(selector))
+ const before=new Map()
+ for(const el of capture())if(!before.has(el.dataset.cvrow))before.set(el.dataset.cvrow,el.getBoundingClientRect().top)
+ render()
+ $(focus)?.focus({preventScroll:true})
+ if(!before.size||matchMedia('(prefers-reduced-motion: reduce)').matches)return
+ const offsets=new Map()
+ for(const el of capture()){
+ const id=el.dataset.cvrow,scale=el.getScreenCTM()?.d
+ if(!before.has(id)||!scale)continue
+ if(!offsets.has(id))offsets.set(id,(before.get(id)-el.getBoundingClientRect().top)/scale)
+ const dy=offsets.get(id)
+ if(Math.abs(dy)>1&&Math.abs(dy)<180)el.animate([{transform:'translateY('+dy+'px)',opacity:.38},{transform:'translateY(0)',opacity:1}],{duration:510,easing:'cubic-bezier(.22,.76,.25,1)'})
+ }
+}
 function dashboard(){
  const jobs=data.jobs,sent=jobs.filter(j=>j.status!=='Saved')
  const locations=new Map(),pay=[]
@@ -220,7 +277,7 @@ function dashboard(){
  }
  const metric=(n,label)=>'<div><strong>'+n+'</strong><p>'+label+'</p></div>'
  const group=(a,n)=>'<div class="row"><span>'+esc(a)+'</span><b>'+n+'</b></div>'+bar(n*100/jobs.length)
- return `${tree()}<div class="tiles"><div><div class="panel"><div class="row"><h3>Your listings</h3>${button('compare:'+idx,'Compare with AI →','link')}</div>${roleRows()}</div>
+ return `${priorities()}${tree()}<div class="tiles"><div><div class="panel"><div class="row"><h3>Your listings</h3>${button('compare:'+idx,'Compare with AI →','link')}</div>${roleRows()}</div>
  <div class="panel"><h3>Locations</h3>${[...locations].map(([a,n])=>group(a,n)).join('')}<h3 class="rule">Hourly pay</h3>${pay.length?pay.sort((a,b)=>b[2]-a[2]).map(([name,value])=>'<p>'+esc(name)+' · <b>'+esc(value)+'</b></p>').join(''):'<p>No explicit hourly rates found. Include a rate like $23/hr in the description to compare pay.</p>'}</div></div>
  <div><div class="metrics panel">${metric(jobs.length,'Listings')}${metric(sent.length,'Applied or later')}${metric(jobs.filter(j=>eligibility(j).some(r=>r.fail)).length,'Potential conflicts')}</div>
  <div class="panel"><h3>Application stages</h3>${statuses.map(a=>group(a,jobs.filter(j=>j.status===a).length)).join('')}<p>Counts use the current status of each application.</p>${button('tab:2','Update tracker →','link')}</div></div></div>`
@@ -568,7 +625,7 @@ function render(){
  ${!data.demo&&!present?'<div class="rule">'+(sample().jobs.every(x=>jobs.some(y=>y.source===x.source))?'':button('samples','Load examples','link'))+button('clear','Clear local data','red')+'</div>':''}</div></aside>
  <section class="desk"><div class="row"><div><small>${present?'Presenting / ':''}${data.demo?'Sample profile · Summer 2027':'Personal workspace'}</small><h1>${sections[tab]}</h1></div><div class="actions">${data.demo?button('start','Use my resume','primary'):button('profile','Edit resume')}${button('job','+ Add listing',data.demo?'outline':'primary')}</div></div>
  <p>${present?'Sample changes reset on reload.':data.demo?'Your own listings save in this browser. Sample edits reset on reload.':'Saved in this browser. Clear your data on shared devices.'} ${notice}</p>
- ${j&&[0,5,6,7,8].includes(tab)?'<div class="pick"><select id="rolepick" aria-label="Choose a listing">'+jobs.map((r,i)=>'<option value="'+i+'" '+(i===idx?'selected':'')+'>'+esc(r.name)+' · '+esc(r.company)+'</option>').join('')+'</select>'+button('edit','Edit listing','link')+demoSource(j)+'</div>':''}
+ ${j&&[0,5,6,7,8].includes(tab)?'<div class="pick"><select id="rolepick" aria-label="Choose a listing">'+jobs.map((r,i)=>'<option value="'+i+'" '+(i===idx?'selected':'')+'>'+esc(r.name)+' · '+esc(r.company)+'</option>').join('')+'</select>'+(tab===7?switchButton(j):'')+button('edit','Edit listing','link')+demoSource(j)+'</div>':''}
  ${!data.demo&&!present?'<div class="mobiletools">'+(jobs.length&&!sample().jobs.every(x=>jobs.some(y=>y.source===x.source))?button('samples','Load examples','link'):'')+button('clear','Clear local data','red')+'</div>':''}<div id="view">${content}</div>
  <details><summary>How skills are matched</summary><p>Shortlist checks the posting and resume for named skills and common synonyms. Required and preferred labels come from the wording in the listing. “No mention” means we didn’t find the term in the resume. Open the skill in Analyzer to check both sources.</p><p>${skills.length} tracked terms · ${skills.join(', ')}</p></details></section></div>`
 }
@@ -580,10 +637,11 @@ function overview(j){
  if(!keys.length)return ''
  return '<div class="reqgroup"><small>'+mode+'</small>'+keys.map(k=>{
  const found=!!proof[k]
- return '<details class="matchline"><summary><b>'+esc(k)+'</b><span class="'+(found?'matched':'needs')+'">'+(found?'✓ In resume':'No mention')+'</span></summary><div class="proofline"><small>From the posting</small><p>'+esc(s.terms[k].line)+'</p>'+(found?'<small>From the resume</small><p>'+esc(proof[k].line)+'</p>':button('inspect:'+k,'See where this skill matters →','link'))+'</div></details>'
+ return '<details class="matchline"><summary><b>'+esc(k)+'</b><span class="'+(found?'matched':'needs')+'">'+(found?'✓ In resume':'No mention')+'</span></summary>'+skillProof(s,k,proof)+'</details>'
  }).join('')+'</div>'
  }).join('')
- const lead=examples[0],gap=related[0]
+ const best=!version(j).edited&&version(j).ordered.find(r=>r.type==="bullet"&&r.keys?.length)
+ const lead=best?{line:version(j).original[best.id].text,skills:best.keys}:examples[0],gap=related[0]
  const checks=pieces(j.text).filter(t=>/graduat|GPA|sponsor|authoriz|visa|enroll|major|degree|year[s]? of|citizen|relocat|on.site|hybrid|remote|\$|per hour|deadline|must|eligible|eligibility|class of|juniors?/i.test(t))
  const leadText=lead?'<small>From your resume</small><blockquote>'+esc(lead.line.replace(listMarker,''))+'</blockquote>'+pills(lead.skills):'<p>Look for a school or work example related to this posting.</p>'
  return (issues.length?checkPanel(j):'')+'<div class="tiles evidence"><div><section class="panel"><small>Job posting vs. resume</small><h2>What the role asks for</h2><p>Open a skill to see the exact wording.</p>'+(groups||'<p>No tracked terms found. Read the original posting below.</p>')+'</section><details class="panel"><summary>Posting & eligibility</summary>'+checks.map(t=>'<blockquote>'+esc(t)+'</blockquote>').join('')+(issues.length?'':checkPanel(j))+'<pre>'+esc(j.text)+'</pre></details></div><div><section class="panel spotlight story"><h2>What to highlight</h2>'+leadText+(gap?'<div class="rule"><b>Check '+esc(gap.k)+'</b><p>The resume mentions '+esc(gap.adj)+'. That alone doesn’t show experience with '+esc(gap.k)+'.</p>'+button('inspect:'+gap.k,'Explore '+esc(gap.k)+' →','link')+'</div>':'')+'<div class="actions">'+button('tab:7','Build tailored resume →','primary')+button('tab:6','Prep sheet','outline')+'</div></section>'+coach('analysis',j)+'</div></div>'
@@ -834,7 +892,10 @@ document.addEventListener('click',async e=>{
  if(!v.pending.length)note(current).suggestions.batch='Review complete. Check the tailored preview before exporting.'
  render();$('#revisions')?.scrollIntoView({block:'nearest'});return
  }
- if(a==='before'||a==='after'){version(current).before=a==='before';render();return}
+ if(a==='locate')return locateSkill(k)
+ if(a==='fromproof'){modal.close();version(current).before=false;tab=7;render();window.scrollTo(0,0);return}
+ if(a==='switchrole'){idx=+k;version(data.jobs[idx]).before=false;animateResume('.roleSwitch');return}
+ if(a==='before'||a==='after'){version(current).before=a==='before';animateResume('[data-act="'+a+'"]');return}
  if(a==='docx')return exportResume(current)
  if(a==='inspect'){focusSkill=k;tab=3;render();window.scrollTo(0,0);return}
  if(a==='plan'){
@@ -883,7 +944,7 @@ document.addEventListener('click',async e=>{
 if(root){
  root.onchange=e=>{
  if(e.target.id==='mapSkill'){focusSkill=e.target.value;render();$('#mapSkill').focus({preventScroll:true});return}
- if(e.target.id==='rolepick'){idx=+e.target.value;render();focusThread()}
+ if(e.target.id==='rolepick'){idx=+e.target.value;if(tab===7){version(data.jobs[idx]).before=false;animateResume('#rolepick')}else{render();focusThread()}}
  else if(e.target.type==='date'){data.jobs[e.target.dataset.i].deadline=e.target.value;save();render()}
  else if(e.target.matches('select')){data.jobs[e.target.dataset.i].status=e.target.value;save();render()}
  }
