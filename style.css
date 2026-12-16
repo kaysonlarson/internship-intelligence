@@ -306,3 +306,27 @@ nav a[aria-current]::before{content:"";display:inline-block;vertical-align:middl
 header{height:auto;min-height:94px}
 nav a[aria-current]::before{display:none}
 }
+
+/* Role review, evidence and resume comparison */
+.priorities{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:16px 0}
+.priority{display:flex;flex-direction:column;align-items:stretch;gap:6px;border-radius:18px;border:1px solid var(--line);background:var(--panel);text-align:left;color:var(--text);padding:18px;white-space:normal;overflow-wrap:anywhere;transition:transform .2s,border-color .2s}
+.priority:first-child,.roleSwitch{background:var(--fade);border:1px solid var(--brand);color:var(--blue)}
+.priority small{display:flex;justify-content:space-between;margin:0;color:var(--blue)}
+.priority:last-child small{color:var(--amber)}
+.priority b{font-size:17px;line-height:1.24}
+.priority>span{font-size:13px;color:var(--muted);font-weight:500;line-height:1.4;margin-top:auto}
+.priority:hover,.roleSwitch:hover{border-color:var(--blue);transform:translateY(-2px)}
+.roleSwitch{border-radius:24px;padding:10px 16px;font-weight:650}
+.sourceDoc{position:relative;white-space:pre-wrap;max-height:48dvh;overflow:auto;overscroll-behavior:contain;background:var(--soft);padding:18px;border-radius:14px;margin:10px 0 18px;font-size:14px}
+mark{color:var(--text);background:color-mix(in srgb,var(--accent) 30%,transparent);border-radius:4px;font-weight:700}
+.showcase .desk>.row:first-child>.actions,.showcase .desk>p:first-of-type{display:none}
+.showcase .desk h1{margin:3px 0;font-size:clamp(34px,4vw,52px)}
+.showcase .pick{margin:14px 0}
+.results{margin:32px 0 0}
+.results>div{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:18px;font-size:15px}
+.results span{color:var(--muted)}
+.results i{grid-column:1/-1;background:var(--brand);height:9px;border-radius:6px}
+.results div+div i{background:linear-gradient(90deg,var(--brand) 60%,var(--accent) 60%)}
+.home .results p{margin:14px 0 0;max-width:none;font-size:16px}
+@media(max-width:740px){.priorities,.results>div{grid-template-columns:1fr;gap:8px}.priority{padding:14px;gap:4px}.priority b{font-size:16px}.showcase .pick select{flex-basis:100%}}
+@media(prefers-reduced-motion:reduce){.priority:hover,.roleSwitch:hover{transform:none}}

@@ -61,7 +61,7 @@ function paginate(rows,layout='classic'){
 function paperSVG(doc,rows,v){
  return doc.pages.map((page,index)=>'<svg viewBox="0 0 612 792" class="sheet" xmlns="http://www.w3.org/2000/svg" aria-label="Resume page '+(index+1)+'">'+page.map(p=>{
  const r=rows[p.i],change=!v.before&&(p.i!==r.id||v.original[r.id]?.text!==r.text)
- return (p.rule?'<path stroke="#101820" stroke-width=".65" d="M50.4 '+(p.y+3)+'H561.6"/>':'')+'<text x="'+p.x+'" y="'+p.y+'" font-size="'+p.size+'" font-weight="'+(p.bold?700:400)+'" fill="'+(p.accent?'#006c65':'#000')+'"'+(change?' class="marked"':'')+'>'+esc(p.str)+'</text>'
+ return (p.rule?'<path stroke="#101820" stroke-width=".65" d="M50.4 '+(p.y+3)+'H561.6"/>':'')+'<text data-cvrow="'+r.id+'" x="'+p.x+'" y="'+p.y+'" font-size="'+p.size+'" font-weight="'+(p.bold?700:400)+'" fill="'+(p.accent?'#006c65':'#000')+'"'+(change?' class="marked"':'')+'>'+esc(p.str)+'</text>'
  }).join('')+'</svg>').join('')
 }
 function makePDF(doc){
