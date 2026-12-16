@@ -78,7 +78,7 @@ function listingURL(raw){
 const sourceURL=j=>listingURL(j?.url||sources[j?.source]||'')
 const demoSource=j=>sourceURL(j)?'<a class="link" href="'+esc(sourceURL(j))+'" target="_blank" rel="noopener noreferrer">Open posting ↗</a>':''
 function jobKey(url){
- const u=new URL(url)
+ const u=new URL(postingLink(url))
  for(const k of [...u.searchParams.keys()])if(/^(utm_|trk|trackingId|refId|gh_src|source$|ref$)/i.test(k))u.searchParams.delete(k)
  u.searchParams.sort()
  return u.hostname.replace(/^www\./,'')+u.pathname.replace(/\/$/,'')+u.search+(u.hash.startsWith('#/')?u.hash:'')
@@ -89,8 +89,8 @@ function validDay(y,m,d){
 }
 function findDeadline(body){
  const hits=new Map(),months='jan feb mar apr may jun jul aug sep oct nov dec'.split(' ')
- const text=body.replace(/\s+/g,' ')
- const label=/\b(?:application(?:s)?(?:\s+submission)?\s+(?:deadline|due|clos(?:es?|ing|ure)|end date|accepted (?:through|until)|must be (?:received|submitted) by)|apply (?:by|before|until|through)|last (?:date|day) to apply|(?:posting|job|position|vacancy) (?:end date|closes|closing date)|(?:application )?closing date|deadline(?: to apply| for applications)?|accepting applications (?:through|until))\b/gi
+ const text=body.replace(/end date\s*:\s*(.{4,30}?)\s*\(\d+\+? days? left to apply\)/gi,'Posting end date: $1').replace(/\s+/g,' ')
+ const label=/\b(?:applications? (?:will be |are )?(?:accepted|open) (?:through|until)|(?:submit (?:your )?application|applications? must be submitted|please apply) (?:no later than|by)|apply no later than|(?:job )?posting (?:expiration date|expires)|application(?:s)?(?:\s+submission)?\s+(?:deadline|due|clos(?:es?|ing|ure)|end date|accepted (?:through|until)|must be (?:received|submitted) by)|apply (?:by|before|until|through)|last (?:date|day) to apply|(?:posting|job|position|vacancy) (?:end date|closes|closing date)|(?:application )?closing date|deadline(?: to apply| for applications)?|accepting applications (?:through|until))\b/gi
  for(const m of text.matchAll(label)){
  const rest=text.slice(m.index+m[0].length,m.index+m[0].length+90)
  const dm=rest.match(/^[\s:.,–—-]*(?:(?:on|is|of|by|date|at|the|sun\w*|mon\w*|tue\w*|wed\w*|thu\w*|fri\w*|sat\w*|[0-9]{1,2}:[0-9]{2}|[ap]\.?m\.?|[ecmp][sd]?t)[\s,:.-]+)*?(?:(20\d\d)-(\d{1,2})-(\d{1,2})|(\d{1,2})[/-](\d{1,2})[/-](20\d\d)|([a-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(20\d\d)|(\d{1,2})\s+([a-z]{3,9})\.?,?\s+(20\d\d))\b/i)
@@ -571,11 +571,61 @@ function tracker(){
  const jobs=data.jobs, applied=jobs.filter(j=>j.status!=='Saved').length
  return '<div class="panel"><small>Application pipeline</small><h2>Compare & track</h2><p>'+applied+' of '+jobs.length+' past the saved stage</p>'+bar(100*applied/jobs.length)+statuses.map(k=>'<span class="pill sim">'+k+' · '+jobs.filter(j=>j.status===k).length+'</span>').join('')+jobs.map((j,i)=>({j,i})).sort((a,b)=>(a.j.deadline||"9999").localeCompare(b.j.deadline||"9999")).map(({j,i})=>{let s=stats(j);return `<div class="track"><div class="row">${button('select:'+i,esc(j.name),'link')}<select aria-label="Status for ${esc(j.name)}" data-i="${i}">${statuses.map(k=>'<option '+(k===j.status?'selected':'')+'>'+k+'</option>').join('')}</select></div><div class="row">${demoSource(j)}${button("manage:"+i,"Edit listing","link")}</div>${j.notes?'<details><summary>Private notes</summary><p style="white-space:pre-wrap">'+esc(j.notes)+'</p></details>':''}<div class="row"><label>Application deadline <input type="date" data-i="${i}" value="${esc(j.deadline||'')}"></label>${j.status==='Saved'?due(j):''}</div><div class="row"><span class="muted">${esc(j.company)}</span><strong>${s.hit.length} matching terms</strong></div><p>${s.all.length?s.missing.length?'No mention · '+s.missing.join(', '):'All tracked skills covered':'No tracked terms'}</p>${pieces(j.text).filter(x=>/\$|per hour/.test(x)).map(t=>'<p>'+esc(t)+'</p>').join('')}</div>`}).join('')+'</div>'
 }
+function postingLink(raw){
+ try{
+ const u=new URL(raw.trim().replace(/^(?=(?:www\.|[\w.-]+\.[a-z]{2,}\/))/i,'https://'))
+ if(u.username||u.password||!/^https?:$/.test(u.protocol))return raw
+ const p=u.pathname,h=u.hostname
+ if(/(^|\.)linkedin\.com$/.test(h)&&p.startsWith('/jobs/')){
+ const id=p.match(/^\/jobs\/view\/(?:.*-)?(\d+)\/?$/)?.[1]||u.searchParams.get('currentJobId')
+ if(/^\d{5,16}$/.test(id))return 'https://www.linkedin.com/jobs/view/'+id+'/'
+ }
+ if(/^(?:job-)?boards\.greenhouse\.io$/.test(h)&&p==='/embed/job_app'){
+ const org=u.searchParams.get('for'),id=u.searchParams.get('token')
+ if(org&&/^[\w-]+$/.test(org)&&/^\d+$/.test(id))return 'https://job-boards.greenhouse.io/'+org+'/jobs/'+id
+ }
+ if(['jobs.lever.co','jobs.ashbyhq.com'].includes(h))u.pathname=p.replace(/\/(?:apply|application)\/?$/,'')
+ if(h.endsWith('.myworkdayjobs.com'))u.pathname=p.replace(/\/apply(?:\/.*)?$/i,'')
+ return u.href
+ }catch{return raw}
+}
+function linkHints(raw){
+ if(!raw)return {}
+ const u=new URL(raw),h=u.hostname
+ let parts
+ try{parts=decodeURIComponent(u.pathname).split('/').filter(Boolean)}catch{return {}}
+ const name=s=>s?.replace(/[-_]+/g,' ').trim().replace(/\b[a-z]/g,c=>c.toUpperCase())
+ if(h.endsWith('.myworkdayjobs.com')&&parts.includes('job')){
+ const tenant=h.split('.')[0],slug=parts.at(-1).replace(/^XMLNAME-/i,'').replace(/_[^_]+$/,'')
+ const org=({spgi:'S&P Global',mmc:'Marsh McLennan',usbank:'U.S. Bank',discoverylandco:'Discovery Land Company'})[tenant]||name(tenant)
+ return {org,role:/[a-z]{3}/i.test(slug)?name(slug):'',place:parts.at(-2)!=='job'?name(parts.at(-2)):''}
+ }
+ if(['jobs.lever.co','jobs.ashbyhq.com','job-boards.greenhouse.io','boards.greenhouse.io'].includes(h)&&parts.length>=2&&parts[0]!=='embed')return {org:name(parts[0])}
+ return {}
+}
+function pastedFields(text){
+ const lines=text.slice(0,1800).split(/\n/).map(x=>x.trim()).filter(Boolean).slice(0,20)
+ const field=key=>{
+ for(const [i,line] of lines.entries()){
+ const m=line.match(new RegExp('^(?:'+key+')\\s*(?::|\\s+[–—-]|$)\\s*(.*)$','i'))
+ if(m)return m[1]||lines[i+1]||''
+ }
+ }
+ const result={role:field('(?:job |internship |position )?title|position|role'),org:field('company(?: name)?|employer|organization'),place:field('(?:job |primary )?locations?')}
+ const title=lines.slice(0,6).find(l=>l.length<110&&/\bintern(?:ship)?\b/i.test(l)&&!/[.!?:]$|^(?:apply|we |this |as |the |our |about |join |seeking |looking |for |an )/i.test(l)&&!l.includes(':'))
+ if(title&&!result.role){
+ const [role,org]=title.replace(/ page is loaded$/i,'').split(/\s+(?:at|\||@)\s+/i)
+ result.role=role
+ if(!result.org&&org)result.org=org
+ }
+ if(!result.place)result.place=lines.slice(0,10).find(l=>/^(?:remote|[A-Za-z .'-]+, [A-Z]{2}(?:, USA?)?)(?:\s*[·•(].*)?$/.test(l)||/^Remote$/i.test(l))?.split(/[·•]/)[0].trim()
+ return result
+}
 function listingForm(j){
  const [org,...parts]=(j?.company||'').split(' · ')
  modal.innerHTML='<form class="listingForm"><div class="row"><h2>'+(j?'Edit listing':'Add listing')+'</h2>'+button('close','Close','link')+'</div><label for="jobURL">Posting link</label><div class="urlbar"><input type="url" id="jobURL" required maxlength="3000" placeholder="https://careers.company.com/job/…" autocomplete="off"><button class="outline" type="button" id="lookup">Autofill ↗</button></div><p id="importHint" role="status"></p><label for="jobBody">Job description</label><textarea id="jobBody" required placeholder="Paste the full posting, including qualifications and the application deadline."></textarea><div class="pair"><label>Internship title<input required id="jobTitle" maxlength="120" placeholder="Marketing Intern"></label><label>Company<input required id="jobOrg" maxlength="100" placeholder="Company name"></label></div><div class="pair"><label>Location · Optional<input id="jobPlace" maxlength="100" placeholder="Seattle, WA or remote"></label><label>Application deadline<input type="date" id="jobDate"></label></div><p id="dateHint" role="status"></p><details><summary>Application status & private notes</summary><label>Status<select id="jobStatus">'+statuses.map(x=>'<option>'+x+'</option>').join('')+'</select></label><label>Personal notes<textarea maxlength="2000" id="jobNotes" placeholder="Recruiter, referral, follow-up or housing details"></textarea></label><p>Notes stay in this browser and are excluded from AI prompts.</p></details><div class="row savebar"><button class="primary" type="submit">'+(j?'Save changes':'Save & analyze →')+'</button>'+(j?button('delete','Delete listing','red'):'<span class="muted">'+(present?'Resets on reload':'Saved on this device')+'</span>')+'</div></form>'
  const form=modal.querySelector('form'),url=$('#jobURL'),body=$('#jobBody'),role=$('#jobTitle'),company=$('#jobOrg'),place=$('#jobPlace'),deadline=$('#jobDate'),status=$('#jobStatus'),notesField=$('#jobNotes'),hint=$('#importHint'),dateHint=$('#dateHint'),lookup=$('#lookup')
- const info='Use the public job page. Autofill checks supported sites through Cloudflare. You can also paste the text below.'
+ const info='Paste a public job link to autofill through Cloudflare. If needed, paste the full posting below.'
  url.value=sourceURL(j);role.value=j?.name||'';company.value=org;place.value=parts.join(' · ');body.value=j?.text||'';deadline.value=j?.deadline||'';status.value=j?.status||'Saved';notesField.value=j?.notes||''
  let locked=!!deadline.value,expiry='',generation=0
  function validate(){
@@ -594,25 +644,59 @@ function listingForm(j){
  const label=locked?'Your date is kept. ':result.day?'Detected · ':''
  dateHint.textContent=label+(body.value.trim()||result.day?result.quote:'Include a deadline with the year to autofill it, or leave blank.')+(deadline.value?' '+due({deadline:deadline.value}).replace(/<[^>]+>/g,''):'')
  }
- url.oninput=()=>{generation++;lookup.disabled=false;lookup.textContent='Autofill ↗';expiry='';validate();scanDate()}
+ const auto=new Map(),manual=new Set()
+ let pending,active
+ function populate(values,priority){
+ for(const [field,value] of [[role,values.role],[company,values.org],[place,values.place],[body,values.text]]){
+ if(!value||typeof value!=='string'||manual.has(field)||field.value&&(!auto.has(field)||auto.get(field)>priority))continue
+ field.value=value.trim().slice(0,field.maxLength>0?field.maxLength:40000)
+ auto.set(field,priority)
+ }
+ }
+ for(const field of [role,company,place,body])field.addEventListener('input',()=>{manual.add(field);auto.delete(field)})
+ function readText(){
+ for(const [el,priority] of auto)if(priority===2){el.value='';auto.delete(el)}
+ populate(linkHints(listingURL(url.value)),1)
+ populate(pastedFields(body.value),2)
+ scanDate()
+ }
+ url.oninput=e=>{
+ clearTimeout(pending);active?.abort();generation++;lookup.disabled=false;lookup.textContent='Autofill ↗';expiry=''
+ for(const el of auto.keys())el.value=''
+ auto.clear()
+ const normalized=postingLink(url.value)
+ if(e.inputType==='insertFromPaste'||e.data?.length>5||!e.inputType)url.value=normalized
+ const target=validate()
+ scanDate()
+ if(!target)return
+ populate(linkHints(target),1)
+ if(body.value)readText()
+ if(!j&&(e.inputType==='insertFromPaste'||e.data?.length>5||!e.inputType))pending=setTimeout(()=>{if(form.isConnected&&modal.open)lookup.click()},350)
+ }
+ url.onchange=()=>{const next=postingLink(url.value);if(next!==url.value){url.value=next;url.oninput({})}}
+ url.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();url.onchange();lookup.click()}}
  deadline.oninput=()=>{locked=!!deadline.value;if(locked)scanDate();else dateHint.textContent='Date cleared. Edit the description to scan again.'}
- body.oninput=()=>{expiry='';scanDate()}
+ body.oninput=()=>{expiry='';readText();if(validate())hint.textContent='Checked the pasted text. Review the fields below.'}
  lookup.onclick=async()=>{
+ clearTimeout(pending)
  const target=validate()
  if(!target)return url.reportValidity()
+ readText()
  const id=++generation,ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),10000)
+ active=ctrl
  lookup.disabled=true;lookup.textContent='Checking…';hint.textContent='Looking for public job details…'
+ const fallback=()=>body.value.trim()?'Checked the pasted text. Review the fields below.':(auto.size?'Suggested details from the link. ':'')+'Paste the full posting with its heading below to fill the rest.'
  try{
  const safe=new URL(target);safe.search='';safe.hash=''
  const res=await fetch('/api/listing',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({url:safe.href}),signal:ctrl.signal})
  const result=await res.json()
  if(generation!==id||!form.isConnected)return
- if(!result.job){hint.textContent=result.message||result.error||'Paste the description to scan for a deadline.';return}
+ if(!result.job){hint.textContent=result.error||fallback();return}
  const job=result.job
- for(const [field,value] of [[role,job.role],[company,job.org],[place,job.place],[body,job.text]])if(!field.value.trim()&&value)field.value=value.slice(0,field.maxLength>0?field.maxLength:40000)
+ populate(job,3)
  expiry=job.expiry;scanDate()
- hint.textContent='Filled available blank fields. Check the role, description and date before saving.'
- }catch{if(id===generation)hint.textContent='Couldn’t read this site. Paste the description below to scan it.'}
+ hint.textContent=body.value.trim()?'Review the details before saving. You can edit any field.':fallback()
+ }catch{if(id===generation)hint.textContent=fallback()}
  finally{clearTimeout(timer);if(id===generation){lookup.disabled=false;lookup.textContent='Autofill ↗'}}
  }
  form.onsubmit=e=>{
