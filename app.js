@@ -13,7 +13,9 @@ const sources=[
 'https://truist.wd1.myworkdayjobs.com/en-US/Careers/job/XMLNAME-2027-Enterprise-Payments-Summer-Intern_R0121539',
 'https://katchup.world/student/jobs/192689',
 'https://magnanisearch.com/jobs/6667',
-'https://directjobhub.com/job/market-intelligence-sales-associate-internship-at-s-p-global-1p8mu81bn']
+'https://directjobhub.com/job/market-intelligence-sales-associate-internship-at-s-p-global-1p8mu81bn',
+'https://job-boards.greenhouse.io/nflcareers/jobs/5476742008',
+'https://itron.wd5.myworkdayjobs.com/en-US/Itron/job/Intern---Marketing-Communications---Sales-Enablement--Summer-2027-_JR102950-1']
 const sample=()=>({grad:'2028-05',gpa:'3.1',profile:"Alex Morgan\nSpokane, WA | (509) 555-0148 | alex.morgan@example.com\n\nEducation\nGonzaga University | Spokane, WA   Expected May 2028\nBachelor of Business Administration in Marketing | GPA: 3.1/4.0\nRelevant coursework: Consumer Behavior, Business Analytics, Marketing Research, Information Systems\n\nProfessional Experience\nRiverbend Community Events | Spokane, WA   May 2026 – Present\nBusiness Development Intern\n• Coordinated check-in for 180 guests at four campus events, scheduling 12 volunteers across two shifts.\n• Logged 35 sponsor conversations in a CRM and scheduled follow-up calls with 12 local businesses.\n• Designed event graphics in Canva and Photoshop for four campus events and gave presentations to sponsors.\n• Used Excel for audience research, comparing sign-ups by referral source and tracking trends in Tableau.\n• Wrote a sponsor outreach guide that the team used for training three new volunteers.\n\nNorthline Outfitters | Salt Lake City, UT   May 2025 – August 2025\nSales Associate\n• Helped customers compare hiking gear based on their trip plans, budget and previous experience.\n• Reviewed weekly sales reports in Excel to identify which products needed to be restocked before weekends.\n• Photographed new arrivals and edited product images in Photoshop for the store's weekly email.\n• Collected questions from customers and worked with the store manager to update the rental guide.\n\nProjects\nCampus Coffee Survey | Marketing Research   Fall 2026\n• Surveyed 86 students about coffee purchases and grouped responses by price, location and wait time.\n• Built a Tableau dashboard to compare buying habits across class years and recommended a morning pickup window.\n\nLeadership and Activities\nStudent Finance Mentors | Volunteer Instructor   January 2026 – May 2026\n• Taught high school students how to compare risk across stocks and bonds using a mock investment portfolio.\n• Created weekly presentations and practice worksheets with two other instructors.\nClub Baseball | Team Member   September 2024 – Present\n• Organized travel and equipment pickup for a 22-player roster across six away games.\n\nSkills\nTools: Excel, Tableau, Google Sheets, CRM, Canva, Photoshop, Adobe Premiere Pro\nStrengths: Sponsor communication, event organization, team collaboration, public speaking\nInterests: Sports marketing, outdoor photography, baseball",demo:true,jobs:[
 ['Enterprise Payments','Truist · Charlotte, NC / Atlanta, GA',`Required: Research, communication, organization and problem solving.
 Bachelor’s graduation between December 2027 and May 2028. Minimum GPA of 3.2.
@@ -30,16 +32,77 @@ Program dates: June 1 to August 6, 2027.`],
 Relevant bachelor’s or master’s degree by May 2028.
 Must have indefinite work authorization in the job country.
 Responsibilities: CRM, sales prospecting and cold calling.`]
-].map(([name,company,text],source)=>({name,company,text,source,status:'Saved'}))})
+ ,['2027 Undergraduate Summer Intern (CA)','NFL · Inglewood, CA',`Required: Undergraduate junior (rising senior) graduating Winter 2027 or Spring 2028. Minimum GPA of 3.0.
+Required: Word, PowerPoint, Excel, Outlook, Teams, organization and communication.
+Preferred: Interest in sports, media or entertainment.
+Full-time on site June 7 to August 13, 2027. Application deadline: December 22, 2026 at 11:59 PM Pacific.`,'2026-12-22'],
+['Marketing Communications & Sales Enablement Intern','Itron · Liberty Lake, WA / Raleigh, NC',`Required: At least two years of coursework in marketing, communications or a related degree program. Must be currently enrolled.
+Required: Writing, communication, organization, attention to detail, Word, Excel and PowerPoint. Must be willing to learn Power BI.
+Preferred: Workfront, Teams, SharePoint, Power BI and Power Automate.
+Responsibilities: Develop marketing campaigns, write sales materials, coordinate trade shows and support training and lead follow-up.
+Summer 2027, about 10 weeks, 40 hours per week. Hybrid with two to three days on site. $15.87 - $44.23 per hour.`]
+].map(([name,company,text,deadline=''],source)=>({name,company,text,source,deadline,status:'Saved'}))})
 const key='shortlist-work-v1'
+const demoKey=key+'-demo-v2'
 let data=sample(),idx=1,tab=3,notice=''
-if(root&&!present)try{
- const saved=JSON.parse(localStorage.getItem(key))
- if(saved?.jobs&&typeof saved.profile==='string'){data=saved;idx=0}else{const extra=JSON.parse(localStorage.getItem(key+'-jobs')||'[]');if(Array.isArray(extra))data.jobs.push(...extra)}
-}catch{notice='Storage unavailable.'}
+function sameJob(a,b){
+ if(a.source!==undefined&&a.source===b.source)return true
+ const x=sourceURL(a),y=sourceURL(b)
+ return !!(x&&y&&jobKey(x)===jobKey(y))
+}
+function readDemo(){
+ const list=JSON.parse(localStorage.getItem(demoKey)||'null')
+ if(Array.isArray(list))return list
+ const jobs=sample().jobs
+ const legacy=JSON.parse(localStorage.getItem(key+'-jobs')||'[]')
+ if(Array.isArray(legacy))for(const j of legacy){
+ const old=jobs.find(x=>sameJob(x,j))
+ if(old)Object.assign(old,j,{deadline:j.deadline||old.deadline})
+ else jobs.push(j)
+ }
+ return jobs
+}
+function loadWorkspace(){
+ try{
+ const personal=!present&&JSON.parse(localStorage.getItem(key)||'null')
+ if(personal&&Array.isArray(personal.jobs)&&typeof personal.profile==='string'){
+ data=personal
+ if(!data.classListings26){
+ for(const listing of sample().jobs.slice(4)){
+ const found=data.jobs.find(x=>sameJob(x,listing))
+ if(!found)data.jobs.push(listing)
+ else if(!found.deadline&&listing.deadline)found.deadline=listing.deadline
+ }
+ data.classListings26=true
+ }
+ idx=0
+ }else{
+ data.jobs=readDemo()
+ idx=Math.max(0,data.jobs.findIndex(j=>j.source===1))
+ }
+ }catch{notice='Browser storage unavailable. Changes may not persist.'}
+}
 function save(){
- if(present)return
- try{if(data.demo)localStorage.setItem(key+'-jobs',JSON.stringify(data.jobs.filter(j=>j.source===undefined)));else{localStorage.setItem(key,JSON.stringify(data));localStorage.removeItem(key+'-jobs')}}catch{notice='Storage unavailable. Changes will last until refresh.'}
+ try{
+ if(data.demo)localStorage.setItem(demoKey,JSON.stringify(data.jobs))
+ else localStorage.setItem(key,JSON.stringify(data))
+ notice=''
+ return true
+ }catch{
+ notice='Could not save. Check browser storage before closing.'
+ toast(notice)
+ return false
+ }
+}
+function copyForClass(){
+ const jobs=readDemo()
+ for(const j of data.jobs){
+ const {notes,...listing}=j
+ const found=jobs.find(x=>sameJob(x,j))
+ if(found)Object.assign(found,listing)
+ else jobs.push(listing)
+ }
+ localStorage.setItem(demoKey,JSON.stringify(jobs))
 }
 const statuses=['Saved','Applied','Interview','Offer','Rejected','Withdrawn']
 const cache=new Map()
@@ -113,7 +176,7 @@ function init(){
  }
  icon();theme.onclick=()=>{let value=document.documentElement.dataset.theme==='light'?'dark':'light';document.documentElement.dataset.theme=value;try{localStorage.setItem('sl-theme',value)}catch{}icon()}
  if(!present)document.querySelectorAll('nav a')[root?1:$('.deck')?2:0].setAttribute('aria-current','page')
- if(root){render();return}
+ if(root){loadWorkspace();render();return}
  if(!$('.hero'))return
  const art=$('.art')
  if(matchMedia('(pointer:fine) and (prefers-reduced-motion:no-preference)').matches){
@@ -237,7 +300,7 @@ function priorities(){
  const now=new Date(),today=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())
  const saved=data.jobs.map((j,i)=>({j,i,flag:eligibility(j).find(r=>r.fail),time:Date.parse(j.deadline)})).filter(x=>x.j.status==='Saved').sort((a,b)=>(a.time||Infinity)-(b.time||Infinity))
  const open=saved.filter(x=>!Number.isFinite(x.time)||x.time>=today)
- const next=open.find(x=>!x.flag),deadline=open.find(x=>x.time),issue=open.find(x=>x.flag)||saved.find(x=>x.time<today)
+ const deadline=open.find(x=>x.time),next=open.find(x=>!x.flag&&(!present||x.j.source===1))||open.find(x=>!x.flag),issue=open.find(x=>x.flag)||saved.find(x=>x.time<today)
  const card=(label,line,hint,x)=>button(x?'select:'+x.i:'tab:2','<small>'+label+' <span>↗</span></small><b>'+esc(line)+'</b><span>'+hint+'</span>','priority')
  return '<div class="priorities">'+(next?card('Review next',next.j.name,esc(next.j.company)+(next.time?' · '+due(next.j):''),next):card('Applications','Review your tracker','No unflagged roles waiting'))+
  (deadline?card('Next deadline',deadline.j.name,esc(deadline.j.deadline)+' · '+due(deadline.j),deadline):card('Deadlines','Add a deadline','Add a deadline in Tracker →'))+
@@ -641,16 +704,16 @@ function feedback(j){
 function render(){
  if(active)cancelAI('Request stopped when the view changed.',false)
  const jobs=data.jobs,j=jobs[idx],prof=Object.keys(analyze(data.profile))
- const content=!j?'<div class="panel"><h2>Compare your first role</h2><p>Paste a posting or try the four examples with your resume.</p><div class="actions">'+button('job','Add listing','btn')+button('samples','Load examples')+'</div></div>':[overview,tree,tracker,dashboard,tailorPanel,interview,kit,tailorPanel,chat][tab](j)
+ const content=!j?'<div class="panel"><h2>Compare your first role</h2><p>Paste a posting or try the sample listings with your resume.</p><div class="actions">'+button('job','Add listing','btn')+button('samples','Load examples')+'</div></div>':[overview,tree,tracker,dashboard,tailorPanel,interview,kit,tailorPanel,chat][tab](j)
  root.innerHTML=`<div class="shell ${compact?'compact':''}"><aside class="side"><div class="row"><small>Workspace</small><button class="collapse" data-act="collapse" aria-label="Toggle sidebar">${compact?'»':'«'}</button></div>
  <div class="sideitems">${[3,0,7,8,5,2].map(i=>'<button type="button" title="'+sections[i]+'" aria-label="'+sections[i]+'" class="sidebtn '+((i===tab||i===0&&[1,6].includes(tab))?'chosen':'')+'" data-act="tab:'+i+'">'+'<i class="navicon">'+glyph(i)+'</i><span>'+sections[i]+'</span></button>').join('')}</div>
  <div class="profilebox">${data.demo&&data.profile===sample().profile?'<div class="student"><i>AM</i><b>Alex Morgan</b></div>':''}<small>${data.demo?'Sample student':'My profile'}</small><p>${prof.length} skills detected</p>${button('profile','Edit profile','link')}
- ${!data.demo&&!present?'<div class="rule">'+(sample().jobs.every(x=>jobs.some(y=>y.source===x.source))?'':button('samples','Load examples','link'))+button('clear','Clear local data','red')+'</div>':''}</div></aside>
+ ${!data.demo&&!present?'<div class="rule">'+(sample().jobs.every(x=>jobs.some(y=>sameJob(x,y)))?'':button('samples','Load examples','link'))+button('clear','Clear local data','red')+'</div>':''}</div></aside>
  <section class="desk"><div class="row"><div><small>${present?'Presenting / ':''}${data.demo?'Sample profile · Summer 2027':'Personal workspace'}</small><h1>${sections[tab]}</h1></div><div class="actions">${data.demo?button('start','Use my resume','primary'):button('profile','Edit resume')}${button('job','+ Add listing',data.demo?'outline':'primary')}</div></div>
- <p>${present?'Sample changes reset on reload.':data.demo?'Your own listings save in this browser. Sample edits reset on reload.':'Saved in this browser. Clear your data on shared devices.'} ${notice}</p>
+ <p>${present?'Listings and dates save in this browser.':data.demo?'Listings, deadlines and statuses save in this browser and appear in the presentation.':'Saved in this browser. Clear your data on shared devices.'} ${notice}</p>
  ${j&&[0,5,6,7,8].includes(tab)?'<div class="pick"><select id="rolepick" aria-label="Choose a listing">'+jobs.map((r,i)=>'<option value="'+i+'" '+(i===idx?'selected':'')+'>'+esc(r.name)+' · '+esc(r.company)+'</option>').join('')+'</select>'+(tab===7?switchButton(j):'')+button('edit','Edit listing','link')+demoSource(j)+'</div>':''}
- ${!data.demo&&!present?'<div class="mobiletools">'+(jobs.length&&!sample().jobs.every(x=>jobs.some(y=>y.source===x.source))?button('samples','Load examples','link'):'')+button('clear','Clear local data','red')+'</div>':''}<div id="view">${content}</div>
- <details><summary>How skills are matched</summary><p>Shortlist checks the posting and resume for named skills and common synonyms. Required and preferred labels come from the wording in the listing. “No mention” means we didn’t find the term in the resume. Open the skill in Analyzer to check both sources.</p><p>${skills.length} tracked terms · ${skills.join(', ')}</p></details></section></div>`
+ ${!data.demo&&!present?'<div class="mobiletools">'+(jobs.length&&!sample().jobs.every(x=>jobs.some(y=>sameJob(x,y)))?button('samples','Load examples','link'):'')+button('clear','Clear local data','red')+'</div>':''}<div id="view">${content}</div>
+ <details><summary>How skills are matched</summary><p>Shortlist checks the posting and resume for named skills and common synonyms. Required and preferred labels come from the wording in the listing. “No mention” means we didn’t find the term in the resume. Open the skill in Analyzer to check both sources.</p><p>${skills.length} tracked terms · ${skills.join(', ')}</p></details>${data.demo&&!present?button('resetdemo','Reset sample listings','link'):''}</section></div>`
 }
 function overview(j){
  const {s,examples,issues,related}=brief(j),proof=analyze(data.profile)
@@ -677,7 +740,7 @@ function due(j){
 }
 function tracker(){
  const jobs=data.jobs, applied=jobs.filter(j=>j.status!=='Saved').length
- return '<div class="panel"><small>Application pipeline</small><h2>Compare & track</h2><p>'+applied+' of '+jobs.length+' past the saved stage</p>'+bar(100*applied/jobs.length)+statuses.map(k=>'<span class="pill sim">'+k+' · '+jobs.filter(j=>j.status===k).length+'</span>').join('')+jobs.map((j,i)=>({j,i})).sort((a,b)=>(a.j.deadline||"9999").localeCompare(b.j.deadline||"9999")).map(({j,i})=>{let s=stats(j);return `<div class="track"><div class="row">${button('select:'+i,esc(j.name),'link')}<select aria-label="Status for ${esc(j.name)}" data-i="${i}">${statuses.map(k=>'<option '+(k===j.status?'selected':'')+'>'+k+'</option>').join('')}</select></div><div class="row">${demoSource(j)}${button("manage:"+i,"Edit listing","link")}</div>${j.notes?'<details><summary>Private notes</summary><p style="white-space:pre-wrap">'+esc(j.notes)+'</p></details>':''}<div class="row"><label>Application deadline <input type="date" data-i="${i}" value="${esc(j.deadline||'')}"></label>${j.status==='Saved'?due(j):''}</div><div class="row"><span class="muted">${esc(j.company)}</span><strong>${s.hit.length} matching terms</strong></div><p>${s.all.length?s.missing.length?'No mention · '+s.missing.join(', '):'All tracked skills covered':'No tracked terms'}</p>${pieces(j.text).filter(x=>/\$|per hour/.test(x)).map(t=>'<p>'+esc(t)+'</p>').join('')}</div>`}).join('')+'</div>'
+ return '<div class="panel"><small>Application pipeline</small><h2>Compare & track</h2>'+(data.demo?'':button('copyclass','Copy listings to presentation','outline'))+'<p>'+applied+' of '+jobs.length+' past the saved stage</p>'+bar(100*applied/jobs.length)+statuses.map(k=>'<span class="pill sim">'+k+' · '+jobs.filter(j=>j.status===k).length+'</span>').join('')+jobs.map((j,i)=>({j,i})).sort((a,b)=>(a.j.deadline||"9999").localeCompare(b.j.deadline||"9999")).map(({j,i})=>{let s=stats(j);return `<div class="track"><div class="row">${button('select:'+i,esc(j.name),'link')}<select aria-label="Status for ${esc(j.name)}" data-i="${i}">${statuses.map(k=>'<option '+(k===j.status?'selected':'')+'>'+k+'</option>').join('')}</select></div><div class="row">${demoSource(j)}${button("manage:"+i,"Edit listing","link")}</div>${j.notes?'<details><summary>Private notes</summary><p style="white-space:pre-wrap">'+esc(j.notes)+'</p></details>':''}<div class="row"><label>Application deadline <input type="date" data-i="${i}" value="${esc(j.deadline||'')}"></label>${j.status==='Saved'?due(j):''}</div><div class="row"><span class="muted">${esc(j.company)}</span><strong>${s.hit.length} matching terms</strong></div><p>${s.all.length?s.missing.length?'No mention · '+s.missing.join(', '):'All tracked skills covered':'No tracked terms'}</p>${pieces(j.text).filter(x=>/\$|per hour/.test(x)).map(t=>'<p>'+esc(t)+'</p>').join('')}</div>`}).join('')+'</div>'
 }
 function postingLink(raw){
  try{
@@ -818,7 +881,7 @@ function listingForm(j){
  if(j.name===r.name&&j.company===r.company&&j.text===r.text)Object.assign(j,r)
  else data.jobs[idx]=r
  }else idx=data.jobs.push(r)-1
- generation++;focusSkill='';tab=0;modal.close();save();render();window.scrollTo(0,0)
+ generation++;focusSkill='';tab=0;modal.close();const ok=save();render();if(ok)toast('Listing saved in this browser');window.scrollTo(0,0)
  }
  validate();scanDate();modal.showModal();modal.scrollTop=0
 }
@@ -826,7 +889,7 @@ function form(a){
  if(a==='job'||a==='edit')return listingForm(a==='edit'?data.jobs[idx]:null)
  const profile=true
  modal.innerHTML=`<form><div class="row"><h2>Resume</h2>${button('close','Close','link')}</div>
- <p>Paste your resume or import a text-based PDF. Contact details are optional. Personal workspaces are saved in this browser. Saving resets drafts and chat. Starting a workspace keeps your own listings and removes the examples.</p><label>Drop a PDF or TXT here, or browse</label><input type="file" accept=".txt,.pdf" aria-label="Import text or PDF"><small id="msg">For PDF import only, the browser loads PDF.js from jsDelivr. Parsing happens locally.</small>
+ <p>Paste your resume or import a text-based PDF. Contact details are optional. Personal workspaces are saved in this browser. Sample resume edits only last until reload. Saving resets drafts and chat. Starting a workspace keeps your listings. Presentations use the sample resume.</p><label>Drop a PDF or TXT here, or browse</label><input type="file" accept=".txt,.pdf" aria-label="Import text or PDF"><small id="msg">For PDF import only, the browser loads PDF.js from jsDelivr. Parsing happens locally.</small>
  <div class="pair"><label>Graduation <input type="month" name="grad" min="2020-01" max="2049-12" value="${a==='start'?'':esc(data.grad||'')}"></label><label>GPA (4.0 scale)<input type="number" name="gpa" min="0" max="4" step="0.01" value="${a==='start'?'':esc(data.gpa||'')}"></label></div><p>Both fields are optional.</p>
  <label for="bodyText">Resume text</label><textarea id="bodyText" required name="body">${esc(a==='start'?'':data.profile)}</textarea><button class="btn">Save resume</button></form>`
  modal.showModal()
@@ -875,7 +938,7 @@ function form(a){
  modal.querySelector('form').onsubmit=e=>{
  e.preventDefault();let f=new FormData(e.target),body=f.get('body').trim()
  if(!body)return alert('Add your resume text.')
- if(a==='start'){data={jobs:data.jobs.filter(j=>j.source===undefined),demo:false};idx=0}
+ if(a==='start'){data={jobs:data.jobs,demo:false,classListings26:true};idx=0}
  data.profile=body;data.grad=f.get('grad');data.gpa=f.get('gpa');for(const item of data.jobs)notes.delete(item)
  focusSkill='';tab=0;modal.close();save();render()
  }
@@ -951,27 +1014,45 @@ document.addEventListener('click',async e=>{
  if(['profile','start','job','edit'].includes(a))return form(a)
  if(a==='samples'){
  const extra=sample().jobs.filter(j=>!data.jobs.some(x=>x.source===j.source))
- if(!extra.length)return alert('All four samples are already loaded.')
+ if(!extra.length)return alert('All samples are already loaded.')
  idx=data.jobs.length;data.jobs.push(...extra);focusSkill='';tab=0;save()
  }
  if(a==='tab')tab=+k
  if(a==='select'){idx=+k;tab=0}
  if(a==='delete'&&!confirm('Remove this listing?'))return
  if(a==='delete'){data.jobs.splice(idx,1);idx=0;modal.close();focusSkill='';save()}
- if(a==='clear'&&confirm('Remove your resume and all saved jobs from this browser?')){localStorage.removeItem(key);localStorage.removeItem(key+'-jobs');location.reload();return}
+ if(a==='copyclass'){
+ if(!confirm('Copy listings, dates and statuses into the class demo on this browser? Your resume and private notes stay out.'))return
+ try{copyForClass();toast('Listings copied. Open Present to see them.')}catch{toast('Could not copy. Check browser storage.')}
+ return
+ }
+ if(a==='resetdemo'&&confirm('Remove the custom sample listings and restore the six example internships and their original dates?')){
+ localStorage.removeItem(demoKey);localStorage.removeItem(key+'-jobs');location.reload();return
+ }
+ if(a==='clear'&&confirm('Remove your resume and all saved jobs from this browser?')){localStorage.removeItem(key);localStorage.removeItem(key+'-jobs');localStorage.removeItem(demoKey);location.reload();return}
  render()
  focusThread()
  if(['tab','select','samples'].includes(a))$('#view').classList.add('appear')
  if(['select','tab'].includes(a))window.scrollTo({top:0,behavior:'instant'})
 })
 if(root){
+ window.addEventListener('storage',e=>{
+ if(e.key!==(data.demo?demoKey:key)||modal.open)return
+ const old=data.jobs[idx]
+ loadWorkspace()
+ const at=old?data.jobs.findIndex(j=>sameJob(j,old)):-1
+ if(at>=0)idx=at
+ render()
+ })
+ window.addEventListener('pageshow',e=>{if(e.persisted&&!modal.open){loadWorkspace();render()}})
  root.onchange=e=>{
  if(e.target.id==='mapSkill'){focusSkill=e.target.value;render();$('#mapSkill').focus({preventScroll:true});return}
  if(e.target.id==='rolepick'){idx=+e.target.value;if(tab===7){version(data.jobs[idx]).before=false;animateResume('#rolepick')}else{render();focusThread()}}
- else if(e.target.type==='date'){data.jobs[e.target.dataset.i].deadline=e.target.value;save();render()}
- else if(e.target.matches('select')){data.jobs[e.target.dataset.i].status=e.target.value;save();render()}
+ else if(e.target.type==='date'){data.jobs[e.target.dataset.i].deadline=e.target.value;const ok=save();render();if(ok)toast('Deadline saved in this browser')}
+ else if(e.target.matches('select')){data.jobs[e.target.dataset.i].status=e.target.value;const ok=save();render();if(ok)toast('Status saved in this browser')}
  }
  root.oninput=e=>{
+ if(e.target.matches('input[type=date][data-i]')&&!e.target.validity.badInput){data.jobs[e.target.dataset.i].deadline=e.target.value;save();return}
  if(!data.jobs[idx])return
  const n=note(data.jobs[idx])
  if(e.target.id==='question'){n.question=e.target.value;return}
