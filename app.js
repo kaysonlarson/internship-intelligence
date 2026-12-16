@@ -119,6 +119,23 @@ function init(){
  $('.hero').onpointermove=e=>{art.style.setProperty('--x',(e.clientX/innerWidth-.5)*30+'px');art.style.setProperty('--y',(e.clientY/innerHeight-.5)*22+'px')}
  }
  if('IntersectionObserver'in window){const observer=new IntersectionObserver(items=>items.forEach(i=>{if(i.isIntersecting){i.target.classList.add('in');observer.unobserve(i.target)}}));document.querySelectorAll('.reveal').forEach(el=>observer.observe(el))}
+ const choices=[...document.querySelectorAll('[data-example]')]
+ if(choices.length){
+ const example=sample()
+ const show=button=>{
+ const design=button.dataset.example==='1',job=example.jobs[Number(button.dataset.example)]
+ const bullet=example.profile.split('\n').find(line=>line.includes(design?'event graphics':'sponsor conversations'))
+ for(const item of choices){
+ item.setAttribute('aria-pressed',String(item===button))
+ item.className=item===button?'primary':'secondary'
+ }
+ const check=design?'The job requires PowerPoint. Alex lists Canva and Photoshop, so PowerPoint is still worth checking.':'The job involves tracking prospects in a CRM. Alex has done that with sponsors. Cold calling is still worth checking.'
+ $('#preview').innerHTML='<small>'+esc(job.company)+'</small><h3>'+esc(job.name)+'</h3><small>Check the fit</small><p>'+check+'</p><small>Lead with this experience</small><blockquote>'+esc(bullet.slice(2))+'</blockquote><a href="app.html?present" class="link">Explore the sample dashboard →</a>'
+ }
+ choices.forEach(item=>item.onclick=()=>show(item))
+ show(choices[0])
+ return
+ }
  const draw=k=>{
  const rows=data.jobs.filter(j=>stats(j).terms[k])
  $('#preview').innerHTML='<small>Sample listings · '+esc(k)+'</small>'+rows.map(j=>'<section><div class="row"><b>'+esc(j.company.split(' ·')[0])+'</b><strong>'+stats(j).terms[k].mode+'</strong></div><p>'+esc(j.name)+'</p></section>').join('')+'<a href="app.html?present" class="link">Open sample dashboard →</a>'
