@@ -488,12 +488,12 @@ async function runAI(mode,j){
  if(!text)return $('#external').focus()
  modal.close()
  const run=active={owner:note(j),question:note(j).question,mode,controller:new AbortController(),status:'Generating feedback…'}
- if(mode==='batch')version(j).pending=[]
- run.timer=setTimeout(()=>cancelAI('Request timed out. Retry when ready.'),35000)
+ if(mode==='batch')run.status='Reviewing bullet wording…'
+ run.timer=setTimeout(()=>cancelAI('Request timed out. Retry when ready.'),mode==='batch'?65000:35000)
  refreshCoach()
  try{
  const res=await fetch('/api/coach',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({mode,text}),signal:run.controller.signal})
- const body=await res.json()
+ const body=await res.json().catch(()=>({error:res.status===429?'Cloudflare reached its usage limit. Try again later.':'Cloudflare could not complete the request. Please try again.'}))
  if(active===run){
  run.owner.suggestions[mode]=body.text||body.error||'No result. Try again.'
  if(body.text&&mode==='batch')run.owner.suggestions.batch=parseChanges(j,body.text)
@@ -571,7 +571,9 @@ function tailorPanel(j){
 function changesPanel(j){
  const v=version(j),list=v.pending||[],r=list[0],has=v.ordered.some(x=>x.type==='bullet')
  const status=active?.status||note(j).suggestions.batch
- return '<section class="panel revisions" id="revisions"><small>02 · Wording · Optional</small><h3>'+(r?'Review '+list.length+' remaining':'Polish the writing')+'</h3>'+(r?'<div class="revision"><small>Current bullet</small><p>'+esc(r.source)+'</p><label for="suggest0">AI suggestion</label><textarea id="suggest0" maxlength="1200">'+esc(r.t)+'</textarea><p>'+esc(r.why)+'</p><p class="caution" id="risk0">'+esc(risk(r.source,r.t))+'</p><div class="actions">'+button('approve:0','Use edit','primary')+button('skip:0','Keep original','outline')+'</div>'+button('stopreview','Discard remaining suggestions','link')+'</div>':'<p role="status">'+esc(status||(has?'AI suggests clearer wording for up to 16 bullets. Review each one before it changes.':'Use Edit text to add bullets starting with • or a dash.'))+'</p>'+(active?button('stop','Cancel'):has?button('rewrite','✦ Suggest edits','outline'):''))+'</section>'
+ const kept=v.kept||[]
+ const reasons=!active&&kept.length?'<details class="rule"'+(!r?' open':'')+'><summary>Keep current wording ('+kept.length+')</summary>'+kept.map(item=>'<blockquote>'+esc(item.source)+'</blockquote><p>'+esc(item.why)+'</p>').join('')+'</details>':''
+ return '<section class="panel revisions" id="revisions"><small>02 · Wording · Optional</small><h3>'+(r?'Review '+list.length+' remaining':'Polish the writing')+'</h3>'+(r?'<div class="revision"><small>Current bullet</small><p>'+esc(r.source)+'</p><label for="suggest0">AI suggestion</label><textarea id="suggest0" maxlength="1200">'+esc(r.t)+'</textarea><p>'+esc(r.why)+'</p><p class="caution" id="risk0">'+esc(risk(r.source,r.t))+'</p><div class="actions">'+button('approve:0','Use edit','primary')+button('skip:0','Keep original','outline')+'</div>'+button('stopreview','Discard remaining suggestions','link')+'</div>':'<p role="status">'+esc(status||(has?'AI suggests clearer wording for up to 16 bullets. Review each one before it changes.':'Use Edit text to add bullets starting with • or a dash.'))+'</p>'+(active?button('stop','Cancel'):has?button('rewrite','✦ Suggest edits','outline'):''))+reasons+'</section>'
 }
 function editCV(j){
  const v=version(j)
@@ -652,22 +654,30 @@ function batchContext(j){
  for(const [i,r] of v.ordered.entries()){
  if(r.type!=='bullet')continue
  const line=i+' | '+r.text.replaceAll('|',' ')+'\n'
- if(t.length+line.length>7750||v.inputs.length>=16)break
+ if(v.inputs.length>=16)break
+ if(t.length+line.length>7750)continue
  v.inputs.push(i);t+=line
  }
  return t
 }
 function parseChanges(j,raw){
- const v=version(j),seen=new Set(),list=[]
+ const v=version(j),seen=new Set(),list=[],kept=[]
  for(let line of raw.split('\n')){
- const m=line.trim().match(/^#?(\d+)\s*\|\s*([^|]+)\|\s*(.+)$/)
+ const row=line.trim().replace(/^[-*]\s+/, '').replace(/^\|\s*|\s*\|$/g,'')
+ const m=row.match(/^(?:\*\*)?#?(\d+)(?:\*\*)?[.)]?\s*\|\s*([^|]+)\|\s*(.+)$/)
  if(!m||!v.inputs.includes(+m[1])||seen.has(+m[1]))continue
  const i=+m[1],r=v.ordered[i],t=m[2].trim().replace(listMarker,'')
- if(!t||t===r.text||t.endsWith('?')||t.length>1200)continue
- seen.add(i);list.push({i,source:r.text,t,why:m[3].trim()})
+ if(!t||t.endsWith('?')||t.length>1200)continue
+ seen.add(i)
+ const review={i,source:r.text,t,why:m[3].trim()}
+ if(t===r.text)kept.push(review)
+ else list.push(review)
  }
+ if(!seen.size)return 'The AI response could not be matched to your bullets. Try Suggest edits again.'
  v.pending=list
- return list.length?'Review each change. Only approved bullets go into the document.':'No new suggestions. Edit the text directly or try again.'
+ v.kept=kept
+ const summary='AI reviewed '+seen.size+' of '+v.inputs.length+' submitted bullets.'
+ return summary+(list.length?' Review the suggested edits below.':' It recommends keeping the current wording.')
 }
 function risk(source,t){
  const numbers=x=>JSON.stringify(x.match(/\d+(?:[.,]\d+)*%?/g)||[])
@@ -997,7 +1007,7 @@ document.addEventListener('click',async e=>{
  if(a==='commitcv'){
  const text=$('#cvinput').value.trim()
  if(!text)return $('#cvinput').focus()
- delete note(current).cvTarget;const v=version(current);v.pending=[];note(current).suggestions.batch='';v.ordered=parseResume(text).map(r=>({...r,keys:scan(r.text)}));v.before=false;v.edited=true;modal.close();render();return
+ delete note(current).cvTarget;const v=version(current);v.pending=[];v.kept=[];note(current).suggestions.batch='';v.ordered=parseResume(text).map(r=>({...r,keys:scan(r.text)}));v.before=false;v.edited=true;modal.close();render();return
  }
  if(a==='resetcv'){if(!version(current).edited||confirm('Reset manual changes in this version?')){delete note(current).cvTarget;delete note(current).cv;delete note(current).suggestions.batch;render()}return}
  if(a==='stop')return cancelAI('Request canceled. Retry when ready.')
